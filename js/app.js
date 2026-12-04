@@ -2123,7 +2123,7 @@ const RETRATOS={
   delante:'<path d="M42 72c-3-30 13-47 38-47s41 17 38 47c-12-4-23-15-27-27-10 15-27 24-49 27z" fill="#4a2f23"/><path d="M66 31q14 7 28 0" fill="none" stroke="#f7c76b" stroke-width="4" stroke-linecap="round"/>'}
 };
 const instructores=[
- {id:"instructor",nombre:"Instructor Roymer",tono:"#c49a78",desc:"Instructor del proyecto."},
+ {id:"instructor",nombre:"Instructor Roymer Romero",tono:"#c49a78",desc:"Instructor del proyecto."},
  {id:"instructor",nombre:"Instructor Miguel Olivares",tono:"#a77d68",desc:"Instructor del proyecto."}
 ];
 // fotografías recibidas (copias web de scripts/optimizar_imagenes.py); quien aún no la envía conserva su retrato ilustrado
@@ -2131,19 +2131,24 @@ const FOTOS_EQUIPO=new Set(["carlos-suarez","cesar-pedroza","daniel-ramirez","da
 const archivoFoto=nombre=>sinTildes(nombre).toLowerCase().replace(/^instructor /,"").split(/\s+/).join("-");
 // contacto de cada integrante: {tel:"300 000 0000",correo:"nombre@correo.com"}; quien no aparece muestra «Pendiente»
 const CONTACTOS_EQUIPO={
+ "Instructor Roymer Romero":{tel:"305 363 4321",correo:"rromeroa@sena.edu.co"},
+ "Instructor Miguel Olivares":{tel:"304 526 3401",correo:"maolivares@sena.edu.co"},
  "David Guzman":{tel:"350 881 2279",correo:"davord@outlook.es"},
  "David Leal":{tel:"300 243 9364",correo:"davidunisimon94@gmail.com"},
  "Silvana Fernandez":{tel:"315 060 9676",correo:"silvana.patricia51006@gmail.com"},
  "Jariuna Causado":{tel:"301 143 3498",correo:"sjariuna@gmail.com"},
  "Kevin Rodriguez":{tel:"304 245 2487",correo:"karc2787@gmail.com"},
  "Juan Cabarcas":{tel:"300 991 9699",correo:"juancabarcasarmiento02@gmail.com"},
+ "Carlos Suarez":{tel:"301 005 2973",correo:"csuarez200803@gmail.com"},
  "Daniel Ramirez":{tel:"300 321 8315",correo:"danielandresramirezramos04@gmail.com"},
  "Jaider Romero":{tel:"324 119 3690",correo:"jaider.romeroc238@gmail.com"},
+ "Neider Peñaranda":{tel:"310 364 3947",correo:"neiderp4@gmail.com"},
  "Francisco Ayala":{tel:"324 834 1362",correo:"ayalaagamezf@gmail.com"},
  "Reinaldo Suarez":{tel:"300 601 5444",correo:"reynaldosuarez031@gmail.com"},
  "Luis Buzon":{tel:"301 791 4716",correo:"luisbuzonavendano@gmail.com"},
  "Luis Fontalvo":{tel:"300 975 8319",correo:"luisfontalvo2703@gmail.com"},
  "Sebastian Bornacelli":{tel:"318 381 7775",correo:"bornacellisebastian120@outlook.com"},
+ "Jose Manga":{tel:"333 728 9820",correo:"josephmanmar@gmail.com"},
  "Juan Sandoval":{tel:"301 209 2322",correo:"davidcaballero3322@gmail.com"},
  "Cesar Pedroza":{tel:"300 235 4737",correo:"cesarpedroza778@gmail.com"},
  "Eduardo Pasion":{tel:"304 680 4687",correo:"eduardopasion20@gmail.com"},
@@ -2209,12 +2214,30 @@ teamList.addEventListener("pointerout",event=>{
  const card=event.target.closest(".eqb");
  if(card&&!card.contains(event.relatedTarget))card.classList.remove("is-active");
 });
-const voltearTarjeta=card=>{
- const volteada=card.classList.toggle("volteada");
+// mismo giro que la tarjeta del Dashboard: sale hacia un lado, cambia de cara y entra desde el otro
+const giroEquipo=grados=>`perspective(900px) rotateY(${grados}deg) scale(${grados?.93:1})`;
+const cambiarCaraEquipo=(card,volteada)=>{
+ card.classList.toggle("volteada",volteada);
  card.querySelector(".eqb-frente").setAttribute("aria-hidden",String(volteada));
  const dorso=card.querySelector(".eqb-dorso");dorso.setAttribute("aria-hidden",String(!volteada));
  dorso.querySelectorAll("a").forEach(a=>a.tabIndex=volteada?0:-1);
 };
+const voltearTarjeta=async card=>{
+ // cada toque cambia de cara aunque el giro anterior no haya terminado
+ const volteada=card.caraPedida=!(card.caraPedida??card.classList.contains("volteada")),sentido=volteada?1:-1,turno=card.turnoGiro=(card.turnoGiro||0)+1;
+ card.getAnimations().forEach(animacion=>animacion.cancel());
+ if(movimientoReducido.matches||!card.animate){cambiarCaraEquipo(card,volteada);return}
+ card.classList.remove("girando");void card.offsetWidth;card.classList.add("girando");
+ const salida=card.animate([{transform:giroEquipo(0),opacity:1},{transform:giroEquipo(90*sentido),opacity:.35}],
+  {duration:320,easing:"cubic-bezier(.55,0,.85,.4)",fill:"forwards"});
+ try{await salida.finished}catch{return}
+ if(turno!==card.turnoGiro)return;
+ cambiarCaraEquipo(card,volteada);
+ salida.cancel();
+ card.animate([{transform:giroEquipo(-90*sentido),opacity:.35},{transform:giroEquipo(0),opacity:1}],
+  {duration:520,easing:"cubic-bezier(.16,1,.3,1)"});
+};
+teamList.addEventListener("animationend",event=>{if(event.animationName==="dflip-brillo")event.target.classList.remove("girando")});
 teamList.addEventListener("click",event=>{
  const card=event.target.closest(".eqb");
  if(card&&!event.target.closest("a"))voltearTarjeta(card);

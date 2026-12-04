@@ -68,14 +68,15 @@ function seleccion(){
   tema:delito?crimes[0].name:categoria?CATEGORIA_POR_ID.get(categoria).name:"todas las categorías",
   periodo:anio?etiquetaAnual(anio):`${CATALOGO.years[0]}–${ultimoAnio}`};
 }
-// la lista de delitos se limita a la categoría elegida
+// la lista de delitos se limita a la categoría elegida; la incautación de estupefacientes no aparece:
+// se mide en toneladas, no en casos, y tiene su propia página («Estupefacientes»)
 function opcionesDelito(){
  const categoria=filtros.categoria.value,actual=filtros.delito.value;
  const opcion=crime=>`<option value="${htmlSeguro(crime.id)}">${htmlSeguro(crime.name)}</option>`;
  const grupos=CATEGORIAS.filter(item=>!categoria||item.id===categoria)
-  .map(item=>`<optgroup label="${htmlSeguro(item.name)}">${item.crimes.map(crime=>opcion(DELITO_POR_ID.get(crime.id))).join("")}</optgroup>`);
+  .map(item=>`<optgroup label="${htmlSeguro(item.name)}">${item.crimes.map(crime=>DELITO_POR_ID.get(crime.id)).filter(crime=>!usaIncautaciones(crime)).map(opcion).join("")}</optgroup>`);
  filtros.delito.innerHTML=`<option value="">Todos los delitos</option>${grupos.join("")}`;
- filtros.delito.value=!categoria||DELITO_POR_ID.get(actual)?.category.id===categoria?actual:"";
+ filtros.delito.value=(!categoria||DELITO_POR_ID.get(actual)?.category.id===categoria)&&filtros.delito.querySelector(`option[value="${CSS.escape(actual)}"]`)?actual:"";
 }
 
 // Cambio frente al año anterior. Un año incompleto se compara solo con los mismos meses.

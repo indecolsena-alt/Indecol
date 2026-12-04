@@ -1875,12 +1875,12 @@ html.nos body>nav,html.nos body>.pg{visibility:hidden}
 .hd-origen>ul>li{min-width:0}
 .hd-origen>ul>li>button{min-width:0;max-width:100%}
 html body .pg.pg .hd-cifras small{text-align:left}
-/* ===== tarjetas del equipo que se voltean: frente con la foto, dorso con el contacto ===== */
-.team-cards>.eqb{position:relative;cursor:pointer;transform-style:preserve-3d;transform:perspective(1000px) translateY(0) rotateY(0);transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,border-color .25s ease}
-.team-cards>.eqb:is(:hover,:focus-visible,.is-active){transform:perspective(1000px) translateY(-4px) rotateY(0)}
-.team-cards>.eqb.volteada,.team-cards>.eqb.volteada:is(:hover,:focus-visible,.is-active){transform:perspective(1000px) translateY(-4px) rotateY(180deg)}
-.eqb-frente,.eqb-dorso{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.eqb-dorso{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:inherit;border-radius:inherit;background:linear-gradient(160deg,#203d56,#0f2234);color:#f0e2cf;transform:rotateY(180deg);text-align:center}
+/* ===== tarjetas del equipo que se voltean: el mismo giro del Dashboard (sale de lado, cambia de cara y entra) ===== */
+.team-cards>.eqb{position:relative;cursor:pointer;transform-origin:50% 50%}
+.team-cards>.eqb::after{content:"";position:absolute;inset:0;z-index:5;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(105deg,transparent 35%,#E6BF8B66 48%,#fff9 52%,transparent 65%) 130% 0/260% 100% no-repeat}
+.team-cards>.eqb.girando::after{animation:dflip-brillo .95s ease-out}
+.eqb.volteada .eqb-frente,.eqb:not(.volteada) .eqb-dorso{visibility:hidden}
+.eqb-dorso{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:inherit;border-radius:inherit;background:linear-gradient(160deg,#203d56,#0f2234);color:#f0e2cf;text-align:center}
 .team-group .team-cards .eqb-dorso h3{margin:0;color:#f7c76b}
 .team-group .team-cards .eqb-dorso .d{margin:0;color:#f0e2cfb3}
 .eqb-contacto{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:4px 0 0}
@@ -1892,7 +1892,6 @@ html body .pg.pg .hd-cifras small{text-align:left}
 .eqb-pendiente{color:#f0e2cf99;font-style:italic;font-weight:500}
 .eqb-volver{margin-top:2px;font-size:10.5px;font-weight:700;color:#e6bf8b}
 @media(max-width:560px){.eqb-contacto dd{font-size:10.5px}.eqb-dorso{gap:5px}.eqb-contacto{gap:5px}}
-@media(prefers-reduced-motion:reduce){.team-cards>.eqb{transition:none}}
 /* concentración de Tu zona: la leyenda abre la lista de municipios de cada tramo */
 .zone-concentra-leyenda li{display:block}
 .zone-concentra-leyenda button{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;padding:4px 6px;margin:0 -6px;border:0;border-radius:8px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
