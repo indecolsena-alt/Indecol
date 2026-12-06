@@ -1,5 +1,7 @@
 # Indecol · Indicadores de delitos en Colombia
 
+[![Prueba del sitio](https://github.com/indecolsena-alt/Indecol/actions/workflows/prueba.yml/badge.svg)](https://github.com/indecolsena-alt/Indecol/actions/workflows/prueba.yml)
+
 Sitio web estático (SENA, Técnico en Programación para Analítica de Datos, ficha 3489367) con los casos reportados por la Policía Nacional (SIEDCO) entre 2020 y 2026. Publicado en https://indecolsena-alt.github.io/Indecol/
 
 ## App instalable (PWA)
@@ -43,6 +45,14 @@ Desde la raíz del proyecto, con la base en `DataBase/` (no se sube a GitHub):
 
 Las cifras pertenecen a la Policía Nacional de Colombia (SIEDCO). Indecol es un proyecto formativo del SENA y
 no es un sitio oficial. Se pueden consultar, citar y compartir mencionando a Indecol y a la Policía Nacional.
+
+## Registro de cambios
+
+Ver `CAMBIOS.md`.
+
+## Prueba de uso con personas
+
+Ver `docs/prueba-de-uso.md` (tareas y encuesta).
 
 ## Guion de demostración
 

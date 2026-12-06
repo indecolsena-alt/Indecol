@@ -57,6 +57,11 @@
     <fieldset><legend>Sonidos del quiz</legend><div class="ex-opciones" data-grupo="sonido">
      <button type="button" data-valor="1">Activados</button><button type="button" data-valor="0">Silenciados</button></div></fieldset>
    </div>
+   <div class="ex-panel ex-panel-buscar" id="exPanelBuscar" role="dialog" aria-label="Buscar en Indecol" hidden>
+    <h3>Buscar en Indecol</h3>
+    <label class="ex-buscar-campo"><span class="ex-sr">Escribe un municipio, un delito o una sección</span><input type="search" id="exBuscarCampo" placeholder="Municipio, delito o sección…" autocomplete="off"></label>
+    <div id="exBuscarResultados" aria-live="polite"></div>
+   </div>
    <div class="ex-panel" id="exPanelInstalar" role="dialog" aria-label="Instalar la app" hidden>
     <h3>Instalar Indecol</h3>
     <p>Úsala como una app en tu celular: abre con un toque desde la pantalla de inicio y se actualiza sola.</p>
@@ -70,13 +75,14 @@
    </div>
    <button type="button" class="ex-tab" aria-expanded="false" aria-controls="exGrupo" aria-label="Mostrar botones de ayuda, lectura e instalación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
    <div class="ex-grupo" id="exGrupo" hidden>
+   <button type="button" class="ex-boton ex-buscar" aria-expanded="false" aria-controls="exPanelBuscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Buscar</span></button>
    <button type="button" class="ex-boton ex-ayuda" aria-expanded="false" aria-controls="exPanelAyuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><span>Ayuda</span></button>
    <button type="button" class="ex-boton ex-prefs" aria-expanded="false" aria-controls="exPanelPrefs" aria-label="Preferencias de lectura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l5-12 5 12M5 14h6M15 18l3.5-8L22 18M16.4 15.5h4.2"/></svg><span>Aa</span></button>
    <button type="button" class="ex-boton ex-instalar" aria-expanded="false" aria-controls="exPanelInstalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg><span>Instalar app</span></button>
    </div>`;
   document.body.appendChild(dock);
-  const paneles={ayuda:$("exPanelAyuda"),prefs:$("exPanelPrefs"),instalar:$("exPanelInstalar")};
-  const botones={ayuda:dock.querySelector(".ex-ayuda"),prefs:dock.querySelector(".ex-prefs"),instalar:dock.querySelector(".ex-instalar")};
+  const paneles={ayuda:$("exPanelAyuda"),prefs:$("exPanelPrefs"),instalar:$("exPanelInstalar"),buscar:$("exPanelBuscar")};
+  const botones={ayuda:dock.querySelector(".ex-ayuda"),prefs:dock.querySelector(".ex-prefs"),instalar:dock.querySelector(".ex-instalar"),buscar:dock.querySelector(".ex-buscar")};
   const tab=dock.querySelector(".ex-tab"),grupo=$("exGrupo");
   const mostrarGrupo=ver=>{
    grupo.hidden=!ver;tab.setAttribute("aria-expanded",String(ver));dock.classList.toggle("ex-abierto",ver);
@@ -93,9 +99,9 @@
   const cerrar=()=>Object.keys(paneles).forEach(k=>{paneles[k].hidden=true;botones[k].setAttribute("aria-expanded","false")});
   Object.keys(botones).forEach(k=>botones[k].addEventListener("click",()=>{
    const abrir=paneles[k].hidden;cerrar();
-   if(abrir){paneles[k].hidden=false;botones[k].setAttribute("aria-expanded","true");paneles[k].querySelector("a,button")?.focus({preventScroll:true})}
+   if(abrir){paneles[k].hidden=false;botones[k].setAttribute("aria-expanded","true");paneles[k].querySelector("input,a,button")?.focus({preventScroll:true})}
   }));
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(!paneles.ayuda.hidden||!paneles.prefs.hidden||!paneles.instalar.hidden)){cerrar();}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(!paneles.ayuda.hidden||!paneles.prefs.hidden||!paneles.instalar.hidden||!paneles.buscar.hidden)){cerrar();}});
   document.addEventListener("click",e=>{if(!dock.contains(e.target)){mostrarGrupo(false)}else if(e.target.closest("[data-cerrar]"))cerrar()});
   const marcar=()=>{
    const actuales={tema:preferencias.tema,letra:String(preferencias.letra),sonido:leer("indecol_quiz_sonido","1")==="0"?"0":"1"};
@@ -430,5 +436,82 @@
  guardia("pwa",()=>{
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
   addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+ });
+
+ // ---------- buscador general y lugares favoritos ----------
+ guardia("buscador",()=>{
+  const campo=$("exBuscarCampo"),salida=$("exBuscarResultados");if(!campo||!salida)return;
+  const sn=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  const SECCIONES=[["Inicio","#inicio","Portada y accesos"],["Análisis","#analisis","Compara años y departamentos"],["Tu zona","#tu-zona","Tu municipio en el mapa"],["Jóvenes","#jovenes","Riesgos, quiz y ayuda"],["Delitos","#delitos","Todos los delitos"],["Historia delictiva","#historia-delictiva","De 18 a 34 delitos"],["Dashboard","#dashboard","Tablero interactivo"],["Informe R","#informe-r","Informe estadístico"],["Guía","#guia","Metodología y dónde denunciar"],["Preguntas frecuentes","#gdFaq","Dudas comunes"],["Grupo de trabajo","#grupo-de-trabajo","El equipo del proyecto"]];
+  const FAV="indecol_favoritos";
+  const favoritos=()=>{try{const v=JSON.parse(leer(FAV,"[]"));return Array.isArray(v)?v:[]}catch(e){return[]}};
+  const guardarFav=lista=>guardar(FAV,JSON.stringify(lista.slice(0,8)));
+  function irALugar(depto,muni){
+   location.hash="#tu-zona";
+   const poner=(id,valor)=>{const sel=$(id);if(!sel||!valor||![...sel.options].some(o=>o.value===valor))return false;sel.value=valor;sel.dispatchEvent(new Event("change",{bubbles:true}));return true};
+   setTimeout(()=>{poner("zoneRegion","__all__");poner("zoneDepartment",depto);setTimeout(()=>poner("zoneMunicipality",muni),250)},450);
+  }
+  function irA(destino){
+   if(destino.startsWith("#gdFaq")){location.hash="#guia";setTimeout(()=>{const f=$("gdFaq");f&&f.scrollIntoView({behavior:"smooth",block:"start"})},500)}
+   else location.hash=destino;
+  }
+  const item=(texto,detalle,datos)=>`<li><button type="button" ${datos}><strong>${seguro(texto)}</strong><small>${seguro(detalle)}</small></button></li>`;
+  function pintar(){
+   const q=sn(campo.value);let html="";
+   if(!q){
+    const favs=favoritos();
+    html=favs.length?`<h4>Tus lugares guardados</h4><ul>${favs.map((f,i)=>`<li class="ex-fav"><button type="button" data-fav="${i}"><strong>${seguro(f.nombre)}</strong><small>${seguro(f.depto)}</small></button><button type="button" class="ex-fav-x" data-quitar="${i}" aria-label="Quitar ${seguro(f.nombre)} de guardados">×</button></li>`).join("")}</ul>`
+     :`<p class="ex-buscar-vacio">Escribe el nombre de un municipio, un delito o una sección. En Tu zona puedes guardar tus lugares con la estrella.</p>`;
+   }else{
+    const secs=SECCIONES.filter(([n,,d])=>sn(n).includes(q)||sn(d).includes(q)).slice(0,4);
+    const delitos=(typeof DELITOS_DATA!=="undefined"?DELITOS_DATA:[]).filter(d=>sn(d.name).includes(q)).slice(0,5);
+    const munis=(typeof zonaMunicipios!=="undefined"?[...zonaMunicipios.entries()]:[]).filter(([,m])=>sn(m.name).includes(q)).sort((a,b)=>(sn(a[1].name).startsWith(q)?0:1)-(sn(b[1].name).startsWith(q)?0:1)||b[1].records-a[1].records).slice(0,6);
+    if(munis.length)html+=`<h4>Municipios</h4><ul>${munis.map(([k,m])=>item(m.name,m.department,`data-muni="${seguro(k)}"`)).join("")}</ul>`;
+    if(delitos.length)html+=`<h4>Delitos</h4><ul>${delitos.map(d=>item(d.name,d.category.name,`data-delito="${seguro(d.category.id)}/${seguro(d.id)}"`)).join("")}</ul>`;
+    if(secs.length)html+=`<h4>Secciones</h4><ul>${secs.map(([n,h,d])=>item(n,d,`data-sec="${seguro(h)}"`)).join("")}</ul>`;
+    if(!html)html=`<p class="ex-buscar-vacio">No encontramos «${seguro(campo.value)}». Prueba con otro nombre o revisa la ortografía.</p>`;
+   }
+   salida.innerHTML=html;
+  }
+  campo.addEventListener("input",pintar);
+  document.querySelector(".ex-buscar")?.addEventListener("click",()=>setTimeout(()=>{if(!$("exPanelBuscar").hidden){campo.value="";pintar()}},0));
+  salida.addEventListener("click",e=>{
+   const b=e.target.closest("button");if(!b)return;
+   if(b.dataset.quitar!==undefined){const l=favoritos();l.splice(Number(b.dataset.quitar),1);guardarFav(l);pintar();marcarEstrella();return}
+   if(b.dataset.fav!==undefined){const f=favoritos()[Number(b.dataset.fav)];if(f){irALugar(f.d,f.m);document.querySelector(".ex-tab")?.click()}return}
+   if(b.dataset.muni){const m=zonaMunicipios.get(b.dataset.muni);irALugar(departmentKey(m.department),b.dataset.muni);document.querySelector(".ex-tab")?.click();return}
+   if(b.dataset.delito){location.hash="#delitos/"+b.dataset.delito;document.querySelector(".ex-tab")?.click();return}
+   if(b.dataset.sec){irA(b.dataset.sec);document.querySelector(".ex-tab")?.click()}
+  });
+  campo.addEventListener("keydown",e=>{if(e.key==="Enter"){salida.querySelector("li button")?.click()}});
+
+  // estrella en Tu zona: guardar el municipio elegido
+  const acciones=document.querySelector(".ex-zona-acciones");
+  let estrella=null;
+  function lugarActual(){
+   const m=$("zoneMunicipality"),d=$("zoneDepartment");if(!m||!d||m.value==="__all__"||!m.value)return null;
+   const opcion=m.selectedOptions[0];return{d:d.value,m:m.value,nombre:(opcion?.textContent||"").split(" ·")[0],depto:d.selectedOptions[0]?.textContent||""};
+  }
+  function marcarEstrella(){
+   if(!estrella)return;const l=lugarActual();
+   estrella.hidden=!l;if(!l)return;
+   const ya=favoritos().some(f=>f.m===l.m);
+   estrella.setAttribute("aria-pressed",String(ya));estrella.firstElementChild.textContent=ya?"★":"☆";estrella.lastChild.textContent=ya?" Guardado":" Guardar este lugar";
+  }
+  if(acciones){
+   estrella=document.createElement("button");estrella.type="button";estrella.className="ex-accion ex-estrella";estrella.hidden=true;
+   estrella.innerHTML='<span aria-hidden="true">☆</span> Guardar este lugar';
+   acciones.append(estrella);
+   estrella.addEventListener("click",()=>{
+    const l=lugarActual();if(!l)return;
+    let lista=favoritos();
+    if(lista.some(f=>f.m===l.m)){lista=lista.filter(f=>f.m!==l.m);avisar("Quitado de tus lugares")}
+    else{lista.unshift(l);avisar("Guardado en tus lugares");}
+    guardarFav(lista);marcarEstrella();
+   });
+   ["zoneMunicipality","zoneDepartment"].forEach(id=>$(id)?.addEventListener("change",()=>setTimeout(marcarEstrella,50)));
+   $("resetZoneFilters")?.addEventListener("click",()=>setTimeout(marcarEstrella,50));
+   setTimeout(marcarEstrella,600);
+  }
  });
 })();

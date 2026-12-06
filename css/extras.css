@@ -299,3 +299,28 @@ html[data-tema="oscuro"] .ex-pasos-instalar,html[data-tema="oscuro"] .ex-pasos-i
  .ex-instalar span::after{content:"Instalar";font-size:14px}
  .ex-grupo{max-width:calc(100vw - 120px)}
 }
+/* ---- buscador general y lugares favoritos ---- */
+.ex-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ex-buscar{background:#F0E2CF;color:#0F2234}
+.ex-panel-buscar{width:min(380px,calc(100vw - 20px))}
+.ex-buscar-campo input{width:100%;height:44px;padding:0 14px;border:1.5px solid #203D56;border-radius:12px;background:#fff;color:#0F2234;font:500 14px Poppins,system-ui,sans-serif}
+#exBuscarResultados{margin-top:10px;max-height:min(46vh,340px);overflow:auto}
+#exBuscarResultados h4{margin:12px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+#exBuscarResultados ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#exBuscarResultados li button{display:grid;width:100%;text-align:left;gap:1px;padding:9px 12px;border:0;border-radius:12px;background:#F4E9D9;color:#0F2234;cursor:pointer;font:inherit}
+#exBuscarResultados li button:hover{background:#ecdcc4}
+#exBuscarResultados li strong{font-size:14px}
+#exBuscarResultados li small{font-size:12px;opacity:.8}
+#exBuscarResultados li.ex-fav{display:flex;gap:6px}
+#exBuscarResultados li.ex-fav .ex-fav-x{width:40px;flex:0 0 40px;text-align:center;font-size:18px;display:block}
+.ex-buscar-vacio{margin:8px 0 0;font-size:13px;opacity:.85}
+.ex-estrella[aria-pressed="true"]{background:#E6BF8B;color:#0F2234;border-color:#E6BF8B}
+.ex-estrella[hidden]{display:none}
+html[data-tema="oscuro"] .ex-buscar{background:#F0E2CF;color:#0F2234}
+html[data-tema="oscuro"] .ex-buscar-campo input{background:#0B1826;color:#F0E2CF;border-color:rgba(240,226,207,.4)}
+html[data-tema="oscuro"] #exBuscarResultados li button{background:#1B3550!important;color:#F0E2CF!important}
+html[data-tema="oscuro"] #exBuscarResultados li button:hover{background:#25456A!important}
+html[data-tema="oscuro"] #exBuscarResultados :is(h4,p,small,strong){color:#F0E2CF!important}
+html[data-tema="oscuro"] .ex-estrella[aria-pressed="true"]{background:#E6BF8B!important;color:#0F2234!important}
+@media(max-width:700px){.ex-buscar span{display:none}.ex-buscar{padding:0 14px}}
+@media print{.ex-estrella{display:none!important}}
