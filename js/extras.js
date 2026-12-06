@@ -515,3 +515,20 @@
   }
  });
 })();
+
+// al imprimir o guardar en PDF: cifras y barras con su valor final (sin esperar la animación)
+(()=>{
+ const antes=()=>{
+  document.querySelectorAll(".pg.active [data-count-value]").forEach(n=>{
+   const v=Number(n.dataset.countValue);
+   try{if(typeof animacionesNumero!=="undefined")animacionesNumero.set(n,{})}catch{}
+   n.textContent=Number.isFinite(v)?(typeof fmtData==="function"?fmtData(v):v.toLocaleString("es-CO")):"N/D";
+  });
+  document.querySelectorAll(".pg.active .data-panel,.pg.active [data-animate]").forEach(b=>{
+   try{if(typeof revelarAnalisis==="function"&&b.classList.contains("data-panel"))revelarAnalisis(b)}catch{}
+   b.classList.add("data-revealed","visible","in-view");
+  });
+ };
+ window.addEventListener("beforeprint",antes);
+ try{matchMedia("print").addEventListener("change",e=>{if(e.matches)antes()})}catch{}
+})();

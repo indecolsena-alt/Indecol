@@ -177,6 +177,17 @@
  .ex-reveal{opacity:1!important;transform:none!important}
  .ex-sabias p[hidden]{display:block!important}
  .data-panel,.ex-seccion{break-inside:avoid}
+ .ex-saltar,.hero-scroll,.scroll-hint{display:none!important}
+ html,body{height:auto!important;min-height:0!important;overflow:visible!important}
+ .pg,.pg.active{overflow:visible!important;height:auto!important;min-height:0!important}
+ .hero{height:auto!important;min-height:0!important;overflow:visible!important}
+ .analysis-controls,.zone-barra,.dv-side,.dv-sticky{position:static!important}
+ article,.card,.eqb,.accesos>*,.sum>*,.hallazgos article,figure,tr,li{break-inside:avoid;page-break-inside:avoid}
+  .data-panel,.map-panel,.department-compare,.pg>section{break-inside:auto!important}
+ h1,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+ *{animation:none!important;transition:none!important}
+ .ap,[data-animate]{opacity:1!important;transform:none!important;translate:none!important;scale:none!important}
+ p,td,li{text-align:left!important;hyphens:manual!important}
 }
 
 /* ====================== tema oscuro ======================
