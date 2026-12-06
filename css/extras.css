@@ -324,3 +324,14 @@ html[data-tema="oscuro"] #exBuscarResultados :is(h4,p,small,strong){color:#F0E2C
 html[data-tema="oscuro"] .ex-estrella[aria-pressed="true"]{background:#E6BF8B!important;color:#0F2234!important}
 @media(max-width:700px){.ex-buscar span{display:none}.ex-buscar{padding:0 14px}}
 @media print{.ex-estrella{display:none!important}}
+
+/* ===== celular: filtros de Análisis legibles (sin textos cortados) y botón de reproducir completo ===== */
+@media(max-width:700px){
+ .analysis-page .analysis-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:12px;position:static}
+ .analysis-page .analysis-controls .department-access{grid-column:1/-1}
+ .analysis-page .analysis-controls select,.analysis-page .analysis-controls .department-access select{font-size:14px;padding:8px 30px 8px 12px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+ .analysis-page .analysis-controls label{font-size:12px}
+ .analysis-controls .ex-play{grid-column:1/-1;justify-content:center;width:100%;margin:2px 0 0;padding:10px 14px;white-space:nowrap;text-align:center}
+ .analysis-controls .ex-play-estado{grid-column:1/-1;min-width:0;text-align:center}
+ .analysis-controls .ex-play-estado:empty{display:none}
+}
