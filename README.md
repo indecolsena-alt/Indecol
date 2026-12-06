@@ -26,3 +26,24 @@ filtros principales y la ubicación. Conviene correrla antes de subir cambios.
 
 Cada vez que se regeneran los ZIP de `assets/descargas` el repositorio crece unos 70 MB. Si empieza a pesar
 demasiado, publicarlos como "Releases" de GitHub y enlazarlos desde `assets/data/descargas.js`.
+
+## Actualizar los datos
+
+Desde la raíz del proyecto, con la base en `DataBase/` (no se sube a GitHub):
+
+1. `python scripts/actualizar_datos.py "Delitos Actualizar"` reemplaza los años nuevos en los CSV fuente.
+2. `python scripts/corregir_datos.py` corrige los lugares.
+3. `python scripts/generar_catalogo.py` y luego los demás generadores que haga falta
+   (`generar_modalidad.py`, `generar_municipios.py`, `generar_perfiles.py`, `generar_jovenes.py`, `generar_incautaciones.py`).
+4. `python scripts/generar_descargas.py` rehace los ZIP de `assets/descargas` y `assets/data/descargas.js`.
+5. Subir el cambio de versión en `index.html` (`?v=...`) para que los navegadores no usen copias viejas.
+6. Probar con `node scripts/prueba_sitio.js` antes de subir.
+
+## Licencia y fuente
+
+Las cifras pertenecen a la Policía Nacional de Colombia (SIEDCO). Indecol es un proyecto formativo del SENA y
+no es un sitio oficial. Se pueden consultar, citar y compartir mencionando a Indecol y a la Policía Nacional.
+
+## Guion de demostración
+
+Ver `docs/guion-demostracion.md`.
