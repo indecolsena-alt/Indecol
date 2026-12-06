@@ -279,6 +279,7 @@ function renderComparaMunicipios(){
  const primero=document.getElementById("muniA");
  if(!primero)return;
  if(!primero.options.length)iniciarComparaMunicipios();
+ excluirRepetidos(LETRAS_MUNICIPIO.map(letra=>document.getElementById(`muni${letra}`)));
  const destino=document.getElementById("muniResultado"),anio=Number(document.getElementById("muniAnio").value);
  const range=anio?{startYear:anio,endYear:anio}:{startYear:CATALOGO.years[0],endYear:CATALOGO.years.at(-1)};
  const periodo=anio?etiquetaAnual(anio):`${range.startYear}–${range.endYear}`;

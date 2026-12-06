@@ -139,9 +139,6 @@ img.fl{font-size:0;width:var(--w);height:auto;filter:drop-shadow(0 16px 14px #00
 .est h2{background:linear-gradient(90deg,var(--fg) 40%,var(--ac) 50%,var(--fg) 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:shine 4s linear infinite}
 @keyframes shine{to{background-position:-250% 0}}
 .est .big{animation:bob 4s ease-in-out infinite}
-nav .links a#mbtn{background:var(--azul);color:var(--crema);padding:7px 16px;border-radius:30px;font-weight:600;border-bottom:0}
-nav .links a#mbtn::after{content:" \25BE"}
-nav .links a#mbtn.act{box-shadow:0 0 0 3px #203D5655}
 .hero .cta+.cta{background:transparent;color:var(--crema);border:2px solid #F0E2CF99;padding:8px 18px;margin-left:10px;margin-top:10px}.hero .cta+.cta:hover{background:var(--crema);color:var(--azul)}
 .hero p{text-align:justify;hyphens:manual}
 .ph{position:absolute;top:0;bottom:0;left:0;width:47%;background-size:cover;background-position:38% 18%;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 58%,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 58%,transparent 100%);animation:phIn 1.4s ease both}
@@ -191,8 +188,6 @@ nav .links a#mbtn.act{box-shadow:0 0 0 3px #203D5655}
 .pn{margin-top:70px;padding-top:22px;border-top:1px solid var(--ac)}
 .pn a{border:0;padding:0;border-radius:0;font-size:13px;opacity:.7;color:var(--fg)}
 .pn a:hover{background:none;color:var(--fg);opacity:1}
-nav .links a#mbtn{background:transparent;color:var(--azul);border:1.5px solid var(--azul);padding:6px 16px}
-nav .links a#mbtn.act,nav .links a#mbtn[aria-expanded="true"]{background:var(--azul);color:var(--crema);box-shadow:none}
 /* ===== menú desplegable (acordeón) ===== */
 .menu{top:calc(84px + env(safe-area-inset-top,0px));left:auto;right:max(3vw,calc((100vw - 1100px)/2));transform:none;width:min(360px,94vw);max-height:calc(100vh - 110px);padding:6px 0;background:var(--azul);color:var(--crema);border-radius:22px;box-shadow:0 22px 50px #0006}
 .menu.open{animation:mIn .25s ease both}
@@ -301,8 +296,6 @@ nav .links a#mbtn::after{content:none}
  nav.open .links{display:flex;max-height:calc(100vh - 100px);max-height:calc(100svh - 100px);overflow-y:auto;overscroll-behavior:contain}
  nav .links a{padding:12px 10px;border-top:1px solid #203D5620;border-bottom:0;font-size:14px}
  nav .links .mobile-team{display:block}
- nav .links a#mbtn{padding:12px 10px;border:0;border-top:1px solid #203D5620;border-radius:0;background:transparent;color:inherit}
- nav .links a#mbtn.act,nav .links a#mbtn[aria-expanded="true"]{background:transparent;color:var(--azul);box-shadow:none}
  .logo img{height:32px}
 }
 /* ===== Delitos: menú lateral, análisis y recorrido ===== */
@@ -1225,7 +1218,6 @@ details.analysis-howto{margin:4px 0 14px;padding:14px 18px}
  nav{gap:10px;padding-left:16px}
  nav .links{gap:11px}
  nav .links a{font-size:12.5px}
- nav .links a#mbtn{padding:6px 11px}
  nav>.cta{padding-left:13px;padding-right:13px;font-size:12.5px}
 }
 /* diagrama de origen */
@@ -1915,3 +1907,9 @@ html body .pg.pg .hd-cifras small{text-align:left}
 .zone-concentra-detalle li em{font-style:normal;overflow-wrap:anywhere}
 .zone-concentra-detalle li b{color:#18324a;font-variant-numeric:tabular-nums}
 .zone-concentra-detalle li small{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+/* ficha del mapa: resalta los valores que cambian al filtrar */
+.zone-mapa-ficha>div.cambio{animation:fichaCambio .9s ease}
+@keyframes fichaCambio{0%{background:#F2C94C66;transform:scale(1.02)}100%{background:#fff;transform:none}}
+@media(prefers-reduced-motion:reduce){.zone-mapa-ficha>div.cambio{animation:none}}
+.jv-fuentes a{color:var(--azul);font-weight:600;text-underline-offset:3px;text-decoration-color:var(--oro-d)}
+.jv-fuentes a:hover{color:var(--oro-d)}

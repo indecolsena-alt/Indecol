@@ -769,17 +769,32 @@ function rangoPorSelectores(fromId,toId){
 function conectarRangoAnual(fromId,toId,onChange){
  const fromSelect=document.getElementById(fromId);
  const toSelect=document.getElementById(toId);
- const actualizar=()=>{
+ // si «Desde» pasa a «Hasta» (o al revés), el otro selector se mueve al año elegido;
+ // antes se intercambiaban los dos y parecía que el selector no respondía
+ const actualizar=event=>{
   const fromYear=Number(fromSelect.value);
   const toYear=Number(toSelect.value);
   if(fromYear>toYear){
-   fromSelect.value=String(toYear);
-   toSelect.value=String(fromYear);
+   if(event?.target===toSelect)fromSelect.value=String(toYear);
+   else toSelect.value=String(fromYear);
   }
   onChange();
  };
  fromSelect.addEventListener("change",actualizar);
  toSelect.addEventListener("change",actualizar);
+}
+// en los selectores que se comparan (A, B, C) no se ofrece lo que ya está elegido en otro,
+// así no se puede comparar un lugar consigo mismo
+function excluirRepetidos(selects){
+ const lista=selects.filter(Boolean);
+ lista.forEach(select=>{
+  const otros=new Set(lista.filter(otro=>otro!==select).map(otro=>otro.value).filter(Boolean));
+  [...select.options].forEach(opcion=>{
+   const repetida=opcion.value!==select.value&&otros.has(opcion.value);
+   opcion.disabled=repetida;
+   opcion.hidden=repetida;
+  });
+ });
 }
 function rangoAnalisisActual(){
  return rangoPorSelectores("analysisYearFrom","analysisYearTo");
@@ -1265,12 +1280,22 @@ function fichaMapa({total,nationalTotal,tasaZona,topCrime,yearlyFiltered,municip
  const pico=(completos.length?completos:yearlyFiltered).reduce((a,b)=>b.value>a.value?b:a,{value:0});
  const datos=[
   ["Casos",fmtData(total)],
-  pais?["Municipios con casos",fmtData(municipios)]:["Parte del país",`${porcentaje(total,nationalTotal)} de los casos`],
+  pais?["Municipios con casos",fmtData(municipios)]:["Parte del país",`${porcentajeFino(total,nationalTotal)} de los casos`],
   ["Por 100.000 habitantes",tasaZona===null?"Sin dato":`${fmtTasa(tasaZona)} al año`],
-  ["Delito principal",topCrime?.name||"Sin casos"],
+  ["Delito principal",topCrime?`${topCrime.name} · ${fmtData(topCrime.records)} (${porcentaje(topCrime.records,total)})`:"Sin casos"],
   ["Año con más casos",pico.value?`${pico.label}${completos.length?"":" (parcial)"} · ${fmtData(pico.value)}`:"Sin casos"]
  ];
- ficha.innerHTML=datos.map(([rotulo,valor])=>`<div><dt>${rotulo}</dt><dd>${htmlSeguro(valor)}</dd></div>`).join("");
+ // al cambiar los filtros, cada valor que cambia se resalta un instante
+ const antes=new Map([...ficha.querySelectorAll("div")].map(div=>[div.querySelector("dt").textContent,div.querySelector("dd").textContent]));
+ ficha.innerHTML=datos.map(([rotulo,valor])=>`<div${antes.size&&antes.get(rotulo)!==valor?' class="cambio"':""}><dt>${rotulo}</dt><dd>${htmlSeguro(valor)}</dd></div>`).join("");
+}
+// porcentaje con decimales para partes pequeñas, así cambia aunque la parte sea menor al 1%
+function porcentajeFino(valor,total){
+ if(!total||!valor)return"0%";
+ const share=valor/total*100;
+ if(share>=10)return`${Math.round(share)}%`;
+ const decimales=share>=1?1:share>=.01?2:3;
+ return`${share.toLocaleString("es-CO",{maximumFractionDigits:decimales})}%`;
 }
 // cuánto pesan los municipios principales frente al resto; con un solo municipio, su peso en el departamento
 // grupos de la barra de concentración: al tocar un tramo se listan sus municipios
@@ -1985,6 +2010,7 @@ function renderDepartmentComparison(){
    secondSelect.value=departmentOptions.find(item=>item.key!==departmentPinnedKey)?.key||"";
   }
  }
+ excluirRepetidos([firstSelect,secondSelect]);
  const first=firstSelect.value;
  const second=secondSelect.value;
  const result=document.getElementById("departmentCompareResult");
@@ -2097,7 +2123,7 @@ dvNav.innerHTML=CATEGORIAS.map(category=>`<div class="dg" data-cat="${htmlSeguro
 </div>`).join("")+'<p class="dv-vacio" id="dvNo" hidden>No hay categorías o delitos con ese nombre.</p>';
 const mapaCobertura=`<svg class="info-coverage-map" viewBox="${htmlSeguro(mapaDepartamentos.viewBox)}" role="img" aria-label="Mapa de Colombia dividido por departamentos">${mapaDepartamentos.departments.map(item=>`<path d="${htmlSeguro(item.path)}"></path>`).join("")}</svg>`;
 const INFO=[
- {title:"Qué es Indecol",visual:'<img class="info-brand-logo" src="assets/images/logo-principal.png" alt="Logotipo de Indecol">',text:"Indecol significa Indicadores Delictivos en Colombia. Es una página para explorar los casos reportados por delito, año y territorio, pensada para estudiantes, periodistas, autoridades locales y cualquier ciudadano que quiera entender mejor su entorno con datos."},
+ {title:"Qué es Indecol",visual:'<img class="info-brand-logo" src="assets/images/logo-principal.png?v=3" alt="Logotipo de Indecol">',text:"Indecol significa Indicadores de Delitos en Colombia. Es una página para explorar los casos reportados por delito, año y territorio, pensada para estudiantes, periodistas, autoridades locales y cualquier ciudadano que quiera entender mejor su entorno con datos."},
  {title:"Fuente",visual:'<div class="info-source-mark"><img src="assets/images/escudo-policia-nacional.png" alt="Escudo de la Policía Nacional de Colombia"><span><strong>SIEDCO</strong><small>Policía Nacional de Colombia</small></span></div>',text:`Los datos provienen del Sistema de Información Estadístico, Delincuencial, Contravencional y Operativo (SIEDCO), de la Policía Nacional. Aquí se suma la columna casos de ${CATALOGO.years[0]} a ${CATALOGO.years.at(-1)} para su consulta. SIEDCO consolida las denuncias y actuaciones registradas por la Policía en todo el país.`,link:"https://portalsiedco.policia.gov.co:4443/extensions/PortalPublico/index.html",linkLabel:"Visitar el portal oficial"},
  {title:"Cobertura",visual:mapaCobertura,text:`La base reúne ${fmtData(CATALOGO.totalCases)} casos entre ${CATALOGO.years[0]} y ${CATALOGO.years.at(-1)} y registra ${CATALOGO.crimeCount} delitos, agrupados en ${CATALOGO.categoryCount} categorías; la incautación de estupefacientes se mide en toneladas, no en casos. Incluye ${mapaDepartamentos.departments.length} departamentos y ${fmtData(zonaMunicipios.size)} municipios; en el mapa de Análisis puedes explorar los casos por departamento.`},
  {title:"Cómo leer los datos",visual:'<svg class="info-reading-icon" viewBox="0 0 120 90" aria-hidden="true"><path d="M12 75h96M22 68V47h17v21M52 68V29h17v39M82 68V15h17v53" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"></path><path d="m18 35 25-15 24 2 28-14" fill="none" stroke="var(--oro-d)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"></path><circle cx="18" cy="35" r="4" fill="var(--oro-d)"></circle><circle cx="43" cy="20" r="4" fill="var(--oro-d)"></circle><circle cx="67" cy="22" r="4" fill="var(--oro-d)"></circle><circle cx="95" cy="8" r="4" fill="var(--oro-d)"></circle></svg>',text:`Cada cifra suma la columna casos de la base final. Los gráficos comparan los casos por delito y territorio, y bajo cada uno encontrarás una lectura con sus cifras clave. ${CATALOGO.yearCoverage?.at(-1)?.complete===false?`El periodo ${CATALOGO.yearCoverage.at(-1).year} incluye datos hasta ${MESES_COMPLETOS[CATALOGO.yearCoverage.at(-1).monthsAvailable.at(-1)-1]}, mes que está incompleto.`:""}`}
@@ -2444,7 +2470,7 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
  const aniosIntro=CATALOGO.years.length?CATALOGO.years:[INTRO.desde];
  let tm=[],raf=0,t0=0,tp=0,ac=null,mg=null,rv=null,ruido=null,silen=false,fin=false,corre=false,dpr=1,W=0,H=0,cards=[],dim=0,cierreConError=false,focoAnterior=null;
  const ys=[];for(let i=0;i<NY;i++){const d=document.createElement("span");d.className="ix-y";d.textContent=CATALOGO.years[i]??INTRO.desde;$("ixYs").appendChild(d);ys.push(d)}
- $("ixLogo").src=$("ixLg2").src="assets/images/logo-principal.png";
+ $("ixLogo").src=$("ixLg2").src="assets/images/logo-principal.png?v=3";
  function rnd(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
  const R=rnd(11);
  // Tarjetas con los delitos del catálogo + tarjetas vacías de fondo.

@@ -348,6 +348,7 @@ function compararMunicipios(sel,filas){
   </article>`;
  }).join("")||vacio("No hay municipios en esta selección.");
  $("dwuComparar").querySelectorAll("[data-dw-muni]").forEach(select=>select.value=elegidos[Number(select.dataset.dwMuni)]);
+ excluirRepetidos([...$("dwuComparar").querySelectorAll("[data-dw-muni]")]);
 }
 api.paginas.municipios={
  sin:[],
