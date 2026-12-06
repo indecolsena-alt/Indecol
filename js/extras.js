@@ -198,11 +198,10 @@
     <h3>Cómo citar Indecol</h3>
     <p id="exCita">${seguro(cita)}</p>
     <p class="ex-uso">Puedes consultar, citar y compartir estas cifras mencionando a Indecol y a la Policía Nacional como fuente original. Indecol es un proyecto formativo y no es un sitio oficial de la Policía.</p>
-    <div class="ex-botones"><button type="button" class="ex-accion" id="exCopiarCita">Copiar la cita</button><button type="button" class="ex-accion" id="exImprimir">Guardar esta página en PDF</button><a class="ex-accion" href="#tu-zona" id="exIrDescarga">Descargar los datos en CSV</a></div>
+    <div class="ex-botones"><button type="button" class="ex-accion" id="exCopiarCita">Copiar la cita</button><a class="ex-accion" href="#tu-zona" id="exIrDescarga">Descargar los datos en CSV</a></div>
    </div>`;
   ancla.before(seccion);
   $("exCopiarCita").addEventListener("click",async()=>avisar(await copiar(cita)?"Cita copiada":"No se pudo copiar; selecciónala y cópiala"));
-  $("exImprimir").addEventListener("click",()=>window.print());
   // el dato de «¿Sabías que…?» cambia solo y también con los puntos
   const caja=$("exSabias");
   if(caja){
