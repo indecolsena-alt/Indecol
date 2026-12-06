@@ -238,11 +238,60 @@ function iniciarDatosJovenes(datos){
  pintar("jovenes");
 }
 
+// sonidos del quiz, sintetizados (sin archivos): un acorde ascendente al acertar y dos notas graves descendentes al fallar
+let audioQuiz=null;
+const quizConSonido=()=>{try{return localStorage.getItem("indecol_quiz_sonido")!=="0"}catch(e){return true}};
+function sonidoQuiz(acierto){
+ if(!quizConSonido())return;
+ try{
+  audioQuiz=audioQuiz||new(window.AudioContext||window.webkitAudioContext)();
+  const ac=audioQuiz;if(ac.state==="suspended")ac.resume();
+  const notas=acierto?[[523.25,0,.14,"sine"],[659.25,.09,.14,"sine"],[783.99,.18,.30,"sine"]]:[[220,0,.18,"sawtooth"],[155.56,.15,.34,"sawtooth"]];
+  const t0=ac.currentTime+.01;
+  notas.forEach(([frecuencia,inicio,duracion,tipo])=>{
+   const osc=ac.createOscillator(),ganancia=ac.createGain();
+   osc.type=tipo;osc.frequency.value=frecuencia;
+   const pico=acierto?.18:.09,t=t0+inicio;
+   ganancia.gain.setValueAtTime(0.0001,t);
+   ganancia.gain.exponentialRampToValueAtTime(pico,t+.02);
+   ganancia.gain.exponentialRampToValueAtTime(0.0001,t+duracion+.12);
+   osc.connect(ganancia).connect(ac.destination);
+   osc.start(t);osc.stop(t+duracion+.15);
+  });
+ }catch(e){}
+}
+// confeti sobrio: pocas piezas que salen del elemento y se desvanecen; no se muestra si la persona pidió menos movimiento
+function confetiQuiz(origen,piezas){
+ if(!origen||matchMedia("(prefers-reduced-motion:reduce)").matches||!origen.animate)return;
+ const caja=origen.getBoundingClientRect(),colores=["#E6BF8B","#9C7230","#203D56","#F2C94C","#7aa6a1"];
+ for(let i=0;i<piezas;i++){
+  const pieza=document.createElement("i");
+  pieza.className="jv-confeti";pieza.setAttribute("aria-hidden","true");
+  pieza.style.cssText=`left:${caja.left+caja.width*(.2+Math.random()*.6)}px;top:${caja.top+caja.height/2}px;background:${colores[i%colores.length]}`;
+  document.body.appendChild(pieza);
+  const dx=(Math.random()-.5)*220,dy=-60-Math.random()*130;
+  pieza.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${Math.random()*540}deg)`,opacity:1,offset:.55},{transform:`translate(${dx*1.15}px,${dy+170}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:900+Math.random()*500,easing:"cubic-bezier(.2,.7,.4,1)"}).onfinish=()=>pieza.remove();
+ }
+}
 function iniciarQuizJovenes(){
  const caja=document.getElementById("jvQuizCaja");
- let actual=0,avancePrevio=0,ronda=[];
+ // interruptor de los sonidos del quiz
+ const barra=document.createElement("div");barra.className="jv-quiz-barra";
+ barra.innerHTML='<button type="button" class="jv-sonido" aria-pressed="true"></button>';
+ caja.before(barra);
+ const botonSonido=barra.firstChild;
+ const pintarSonido=()=>{const on=quizConSonido();botonSonido.setAttribute("aria-pressed",String(on));botonSonido.textContent=on?"🔊 Sonido activado":"🔇 Sonido silenciado"};
+ botonSonido.addEventListener("click",()=>{try{localStorage.setItem("indecol_quiz_sonido",quizConSonido()?"0":"1")}catch(e){}pintarSonido()});
+ botonSonido.addEventListener("indecol-sonido",pintarSonido);
+ pintarSonido();
+ let actual=0,avancePrevio=0,ronda=[],aciertos=0,falladas=[];
  const mezclar=lista=>{const copia=[...lista];for(let i=copia.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copia[i],copia[j]]=[copia[j],copia[i]]}return copia};
- const nuevaRonda=()=>{
+ const nuevaRonda=forzadas=>{
+  aciertos=0;falladas=[];
+  if(Array.isArray(forzadas)){
+   ronda=forzadas.map(indice=>({...QUIZ_JOVENES[indice],id:indice,orden:mezclar(QUIZ_JOVENES[indice].opciones.map((_,opcion)=>opcion))}));
+   actual=0;avancePrevio=0;return;
+  }
   let vistas=[];
   try{vistas=JSON.parse(localStorage.getItem("indecol_quiz_vistas")||"[]")}catch(e){}
   let libres=QUIZ_JOVENES.map((_,indice)=>indice).filter(indice=>!vistas.includes(indice));
@@ -254,7 +303,7 @@ function iniciarQuizJovenes(){
   }
   try{localStorage.setItem("indecol_quiz_vistas",JSON.stringify([...vistas,...elegidas]))}catch(e){}
   // las opciones también cambian de orden en cada ronda
-  ronda=elegidas.map(indice=>({...QUIZ_JOVENES[indice],orden:mezclar(QUIZ_JOVENES[indice].opciones.map((_,opcion)=>opcion))}));
+  ronda=elegidas.map(indice=>({...QUIZ_JOVENES[indice],id:indice,orden:mezclar(QUIZ_JOVENES[indice].opciones.map((_,opcion)=>opcion))}));
   actual=0;avancePrevio=0;
  };
  const progreso=()=>{
@@ -266,12 +315,15 @@ function iniciarQuizJovenes(){
  };
  const pintar=()=>{
   if(actual>=ronda.length){
-   caja.innerHTML=`${progreso()}<div class="jv-quiz-fin"><b>En resumen</b><ul class="jv-conclusion">
+   const total=ronda.length,razon=aciertos/total;
+   const nivel=razon===1?["oro","Prevención de oro","Respondiste todo bien. Ya sabes cómo cuidarte y cuidar a otros."]:razon>=.66?["plata","Atención de plata","Vas muy bien: lees las situaciones con cuidado."]:razon>=.33?["bronce","Atención de bronce","Buen comienzo. Repasa las que fallaste y vuelve a intentarlo."]:["inicio","Primer paso","Lo importante es aprender por qué. Repasa las situaciones y vuelve a probar."];
+   caja.innerHTML=`${progreso()}<div class="jv-quiz-fin"><div class="jv-puntaje" role="status"><span class="jv-insignia ${nivel[0]}" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="26" r="18"/><path d="M22 41l-6 17 16-7 16 7-6-17"/><path d="M24 26l6 6 11-12" fill="none"/></svg></span><div><b>Acertaste ${aciertos} de ${total}</b><strong>${nivel[1]}</strong><span>${nivel[2]}</span></div></div><b>En resumen</b><ul class="jv-conclusion">
     <li><strong>Si es plata fácil, desconfía.</strong> Prestar tu cuenta, llevar un paquete o guardar un arma te pone en riesgo a ti, aunque la idea sea de otro.</li>
     <li><strong>No cedas a las amenazas.</strong> Pagar o enviar más no detiene una extorsión: guarda las pruebas, bloquea y denuncia.</li>
     <li><strong>Tu vida vale más que tus cosas.</strong> Si te roban, ponte a salvo primero y denuncia después.</li>
     <li><strong>No estás solo.</strong> Si algo te preocupa, habla con alguien de confianza o usa las líneas de ayuda de esta página.</li>
-   </ul><button type="button" class="jv-boton" data-reiniciar>Ver otras situaciones</button></div>`;
+   </ul><div class="jv-fin-botones">${falladas.length?`<button type="button" class="jv-boton" data-repetir>Repetir las que fallé (${falladas.length})</button>`:""}<button type="button" class="jv-boton${falladas.length?" secundario":""}" data-reiniciar>Ver otras situaciones</button></div></div>`;
+   if(razon>=.66)confetiQuiz(caja.querySelector(".jv-insignia"),26);
    return;
   }
   const pregunta=ronda[actual];
@@ -279,6 +331,7 @@ function iniciarQuizJovenes(){
  };
  caja.addEventListener("click",event=>{
   if(event.target.closest("[data-reiniciar]")){nuevaRonda();pintar();caja.querySelector("button")?.focus();return}
+  if(event.target.closest("[data-repetir]")){nuevaRonda([...falladas]);pintar();caja.querySelector("button")?.focus();return}
   if(event.target.closest("[data-siguiente]")){actual++;pintar();caja.querySelector("button")?.focus();return}
   const boton=event.target.closest("[data-opcion]");
   if(!boton||boton.disabled)return;
@@ -289,6 +342,8 @@ function iniciarQuizJovenes(){
    if(indice===pregunta.correcta)opcion.classList.add("bien");
    else if(indice===elegida)opcion.classList.add("mal");
   });
+  sonidoQuiz(bien);
+  if(bien){aciertos++;confetiQuiz(boton,14)}else{falladas.push(pregunta.id);boton.classList.add("jv-sacude");setTimeout(()=>boton.classList.remove("jv-sacude"),600)}
   const porque=caja.querySelector(".jv-quiz-porque");
   porque.innerHTML=`<p><strong>${bien?"¡Bien!":"Mejor no."}</strong> ${pregunta.porque}</p><button type="button" class="jv-boton" data-siguiente>${actual+1<ronda.length?"Siguiente situación →":"Ver la conclusión"}</button>`;
   porque.classList.toggle("es-mal",!bien);

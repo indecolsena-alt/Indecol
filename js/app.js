@@ -1285,9 +1285,18 @@ function fichaMapa({total,nationalTotal,tasaZona,topCrime,yearlyFiltered,municip
   ["Delito principal",topCrime?`${topCrime.name} · ${fmtData(topCrime.records)} (${porcentaje(topCrime.records,total)})`:"Sin casos"],
   ["Año con más casos",pico.value?`${pico.label}${completos.length?"":" (parcial)"} · ${fmtData(pico.value)}`:"Sin casos"]
  ];
+ // semáforo: cambio entre los dos últimos años completos del periodo elegido
+ if(completos.length>=2){
+  const [antes,ultimo]=[completos.at(-2),completos.at(-1)],cambio=(ultimo.value-antes.value)/antes.value*100;
+  const estado=cambio>5?"sube":cambio<-5?"baja":"estable";
+  datos.push(["Tendencia",`${estado==="sube"?"▲ Sube":estado==="baja"?"▼ Baja":"● Estable"} ${cambio>0?"+":""}${cambio.toLocaleString("es-CO",{maximumFractionDigits:1})}% · ${ultimo.label} frente a ${antes.label}`,`tendencia ${estado}`]);
+ }
  // al cambiar los filtros, cada valor que cambia se resalta un instante
  const antes=new Map([...ficha.querySelectorAll("div")].map(div=>[div.querySelector("dt").textContent,div.querySelector("dd").textContent]));
- ficha.innerHTML=datos.map(([rotulo,valor])=>`<div${antes.size&&antes.get(rotulo)!==valor?' class="cambio"':""}><dt>${rotulo}</dt><dd>${htmlSeguro(valor)}</dd></div>`).join("");
+ ficha.innerHTML=datos.map(([rotulo,valor,clase])=>{
+  const clases=[clase,antes.size&&antes.get(rotulo)!==valor?"cambio":""].filter(Boolean).join(" ");
+  return`<div${clases?` class="${clases}"`:""}><dt>${rotulo}</dt><dd>${htmlSeguro(valor)}</dd></div>`;
+ }).join("");
 }
 // porcentaje con decimales para partes pequeñas, así cambia aunque la parte sea menor al 1%
 function porcentajeFino(valor,total){
@@ -1826,13 +1835,16 @@ function iniciarDescargas(){
  const selector=document.getElementById("zoneAnnualCsvYear"),enlace=document.getElementById("exportAnnualZoneCsv");
  const archivos=window.INDECOL_DESCARGAS;
  const megas=bytes=>`${fmtData(Math.round(bytes/1e6))} MB`;
- selector.innerHTML=`<option value="completo">CSV completo (${CATALOGO.years[0]}–${CATALOGO.years.at(-1)})</option>${CATALOGO.years
-  .filter(year=>archivos[year]).map(year=>`<option value="${year}">${etiquetaAnual(year)}</option>`).join("")}`;
+ // cada archivo trae TODOS los registros de la base (sin resumir): los años suman lo mismo que muestra la página
+ selector.innerHTML=`<option value="completo">Todos los registros (${CATALOGO.years[0]}–${CATALOGO.years.at(-1)}) · ${fmtData(archivos.completo.rows)} filas</option>${CATALOGO.years
+  .filter(year=>archivos[year]).map(year=>`<option value="${year}">${etiquetaAnual(year)} · ${fmtData(archivos[year].rows)} filas</option>`).join("")}`;
  const mostrar=()=>{
   const archivo=archivos[selector.value];
   enlace.href=archivo.file;
-  document.getElementById("zoneAnnualCsvStatus").textContent=
-   `Archivo comprimido (.zip) de ${megas(archivo.zipBytes)}. Al abrirlo: ${fmtData(archivo.rows)} filas, ${fmtData(archivo.cases)} casos, ${megas(archivo.bytes)}.`;
+  const completo=selector.value==="completo";
+  document.getElementById("zoneAnnualCsvStatus").textContent=completo
+   ?`Archivo comprimido (.zip) de ${megas(archivo.zipBytes)} que trae ${fmtData(archivo.files)} archivos CSV, uno por año. Suman ${fmtData(archivo.rows)} filas (registros) y ${fmtData(archivo.cases)} casos, sin resumir ni omitir ninguno. Pesa ${megas(archivo.bytes)} al abrirlo y no cabe en una sola hoja de Excel; ábrelo por año o con un programa de datos.`
+   :`Archivo comprimido (.zip) de ${megas(archivo.zipBytes)}. Al abrirlo: ${fmtData(archivo.rows)} filas (todos los registros del año), ${fmtData(archivo.cases)} casos, ${megas(archivo.bytes)}${archivo.excel?". Cabe en una hoja de Excel":""}.`;
  };
  selector.addEventListener("change",mostrar);
  mostrar();
@@ -2133,7 +2145,7 @@ const RETRATO_PALETAS=["#d9b8a5","#c99e82","#e4c4a0","#b9856d","#d8aa83","#c8a9a
 const personas=(desc,lista,id="member")=>lista.map(([nombre,peinado])=>({id,nombre,peinado,desc}));
 const integrantes=[
  ...personas("Líder del equipo",[["David Guzman"],["David Leal"]],"leader"),
- ...personas("Equipo Frontend",[["Silvana Fernandez","largo"],["Jariuna Causado","recogido"],["Kevin Rodriguez"],["Juan Cabarcas"],["Daniel Ramirez"],["Carlos Suarez"]]),
+ ...personas("Equipo Frontend",[["Silvana Fernandez","largo"],["Jariuna Sudea","recogido"],["Kevin Rodriguez"],["Juan Cabarcas"],["Daniel Ramirez"],["Carlos Suarez"]]),
  ...personas("Equipo Backend",[["Jaider Romero"],["Neider Peñaranda"],["Francisco Ayala"],["Reinaldo Suarez"],["Luis Buzon"],["Luis Fontalvo"],["Sebastian Bornacelli"],["Jose Manga"],["Juan Sandoval"],["Cesar Pedroza"],["Eduardo Pasion"],["Kenn Narvaez"],["Jorge Barragan"],["Hector Astudillo"]])
 ].map((persona,index)=>({...persona,numero:String(index+1).padStart(2,"0"),tono:RETRATO_PALETAS[index%RETRATO_PALETAS.length]}));
 // pelo detrás y delante de la cara, color de la ropa y detalles de cada retrato
@@ -2162,7 +2174,7 @@ const CONTACTOS_EQUIPO={
  "David Guzman":{tel:"350 881 2279",correo:"davord@outlook.es"},
  "David Leal":{tel:"300 243 9364",correo:"davidunisimon94@gmail.com"},
  "Silvana Fernandez":{tel:"315 060 9676",correo:"silvana.patricia51006@gmail.com"},
- "Jariuna Causado":{tel:"301 143 3498",correo:"sjariuna@gmail.com"},
+ "Jariuna Sudea":{tel:"301 143 3498",correo:"sjariuna@gmail.com"},
  "Kevin Rodriguez":{tel:"304 245 2487",correo:"karc2787@gmail.com"},
  "Juan Cabarcas":{tel:"300 991 9699",correo:"juancabarcasarmiento02@gmail.com"},
  "Carlos Suarez":{tel:"301 005 2973",correo:"csuarez200803@gmail.com"},
