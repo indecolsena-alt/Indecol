@@ -1,0 +1,27 @@
+name: Prueba del sitio
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar puppeteer-core
+        run: npm install puppeteer-core --no-save
+
+      - name: Servir el sitio
+        run: |
+          python3 -m http.server 8080 &
+          sleep 3
+
+      - name: Ejecutar la prueba
+        run: node scripts/prueba_sitio.js http://localhost:8080/index.html /usr/bin/google-chrome
