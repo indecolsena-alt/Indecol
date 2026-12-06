@@ -112,7 +112,10 @@
 
  // ---------- avisos de cómo leer las cifras (Análisis, Tu zona y Dashboard) ----------
  guardia("avisos",()=>{
-  const texto=`<aside class="ex-aviso-datos" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><p><strong>Cómo leer estas cifras.</strong> Son casos <em>reportados</em>, no todo lo que ocurre. Más casos no significa que un lugar sea más peligroso: depende de cuántas personas viven allí y de cuánto se denuncia. <a href="#guia">Ver la metodología y sus límites</a>.</p></aside>`;
+  const MESES_A=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const cob=typeof CATALOGO!=="undefined"?(CATALOGO.yearCoverage||[]).at(-1):null;
+  const corteTxt=cob&&cob.monthsAvailable?.length?` <span class="ex-corte">Datos hasta ${MESES_A[Math.max(...cob.monthsAvailable)-1]} de ${cob.year}; ese último año está incompleto.</span>`:"";
+  const texto=`<aside class="ex-aviso-datos" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><p><strong>Cómo leer estas cifras.</strong> Son casos <em>reportados</em>, no todo lo que ocurre. Más casos no significa que un lugar sea más peligroso: depende de cuántas personas viven allí y de cuánto se denuncia. <a href="#guia">Ver la metodología y sus límites</a>.${corteTxt}</p></aside>`;
   ["analisis","tu-zona","dashboard"].forEach(id=>{
    const cab=document.querySelector(`#${id} .pg-cab`)||document.querySelector(`#${id} .blk > p`);
    if(cab)cab.insertAdjacentHTML("afterend",texto);
@@ -382,5 +385,20 @@
     <div><dt>Código</dt><dd><a href="https://github.com/indecolsena-alt/Indecol" target="_blank" rel="noopener noreferrer">github.com/indecolsena-alt/Indecol ↗</a></dd></div>
     <div><dt>Contacto</dt><dd>Escribe a cualquier integrante con los datos de contacto de su tarjeta, o a los instructores del proyecto.</dd></div>
    </dl></section>`);
+ });
+
+ // ---------- teclado: saltar al contenido ----------
+ guardia("saltar",()=>{
+  document.querySelector(".ex-saltar")?.addEventListener("click",evento=>{
+   evento.preventDefault();
+   const pagina=document.querySelector(".pg.active")||document.querySelector("main")||document.body;
+   pagina.setAttribute("tabindex","-1");pagina.focus({preventScroll:false});
+  });
+ });
+
+ // ---------- app instalable: service worker (solo con https o localhost) ----------
+ guardia("pwa",()=>{
+  if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
+  addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
  });
 })();

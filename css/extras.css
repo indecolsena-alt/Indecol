@@ -242,3 +242,24 @@ html[data-tema="oscuro"] .dw-giro.baja{color:#8FE0B0}
 html[data-tema="oscuro"] .dw-giro.sube{color:#FFC27A}
 html[data-tema="oscuro"] :is(li[class^="hd-"]>button,li[class*=" hd-"]>button,.zone-concentra-detalle,.zone-concentra-cerrar,.hd-cerrar,.hd-fam-cerrar){background:var(--soft)!important;color:var(--ink)!important;border-color:rgba(240,226,207,.32)}
 html[data-tema="oscuro"] .zone-concentra-detalle :is(b,small,span,em,li){color:var(--ink)}
+/* ---- Paneles de Ayuda y Preferencias en modo oscuro ---- */
+html[data-tema="oscuro"] .ex-panel{background:#13273B!important;color:#F0E2CF;border-color:rgba(240,226,207,.22)}
+html[data-tema="oscuro"] .ex-panel :is(h3,p,strong,span,legend){color:#F0E2CF!important}
+html[data-tema="oscuro"] .ex-panel p b{color:#fff!important}
+html[data-tema="oscuro"] .ex-panel li a{background:#1B3550!important;color:#F0E2CF!important}
+html[data-tema="oscuro"] .ex-panel li a:hover{background:#25456A!important}
+html[data-tema="oscuro"] .ex-panel li b{color:#FFB4A8!important}
+html[data-tema="oscuro"] .ex-panel .ex-panel-enlace{color:#E6BF8B!important}
+html[data-tema="oscuro"] .ex-panel button{background:transparent!important;color:#F0E2CF!important;border-color:rgba(240,226,207,.4)}
+html[data-tema="oscuro"] .ex-panel button[aria-pressed="true"],html[data-tema="oscuro"] .ex-panel button.on{background:#2C5273!important}
+/* ---- teclado y movimiento reducido ---- */
+.ex-saltar{position:fixed;left:12px;top:-60px;z-index:200;background:#F0E2CF;color:#0F2234;font:700 14px Poppins,system-ui,sans-serif;padding:10px 16px;border-radius:12px;text-decoration:none;transition:top .15s}
+.ex-saltar:focus{top:12px;outline:3px solid #9C7230}
+:where(a,button,select,input,textarea,summary,[tabindex]):focus-visible{outline:3px solid #9C7230;outline-offset:2px}
+html[data-tema="oscuro"] :where(a,button,select,input,textarea,summary,[tabindex]):focus-visible{outline-color:#E6BF8B}
+.pg[tabindex="-1"]:focus{outline:none}
+.ex-corte{display:block;margin-top:4px;font-weight:600}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .ex-reveal{opacity:1!important;transform:none!important}
+}

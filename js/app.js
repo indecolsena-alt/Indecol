@@ -1632,6 +1632,24 @@ function marcarUbicacion(x,y){
   mapaZona.svg.append(punto);
  });
 }
+// espera unos segundos a una lectura más precisa (el primer dato suele venir del wifi o de la IP y cae en el municipio vecino)
+function mejorPosicion(alTerminar,alFallar){
+ let mejor=null,terminado=false,reloj=0,vigilancia=0;
+ const cerrar=()=>{
+  if(terminado)return;terminado=true;
+  clearTimeout(reloj);navigator.geolocation.clearWatch(vigilancia);
+  mejor?alTerminar(mejor):alFallar({code:2,PERMISSION_DENIED:1});
+ };
+ vigilancia=navigator.geolocation.watchPosition(posicion=>{
+  if(!mejor||posicion.coords.accuracy<mejor.coords.accuracy)mejor=posicion;
+  if(mejor.coords.accuracy<=50)cerrar();
+ },error=>{
+  if(terminado)return;
+  if(mejor){cerrar();return;}
+  terminado=true;clearTimeout(reloj);navigator.geolocation.clearWatch(vigilancia);alFallar(error);
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ reloj=setTimeout(cerrar,12000);
+}
 function iniciarUbicacionZona(){
  const boton=document.getElementById("zoneUbicacion"),estado=document.getElementById("zoneUbicacionEstado");
  if(!boton)return;
@@ -1640,8 +1658,8 @@ function iniciarUbicacionZona(){
  boton.addEventListener("click",()=>{
   if(!mapaZona.svg&&!construirMapaZona())return;
   boton.disabled=true;
-  estado.textContent="Buscando tu ubicación… Si el navegador lo pregunta, acepta compartirla.";
-  navigator.geolocation.getCurrentPosition(async posicion=>{
+  estado.textContent="Buscando tu ubicación (puede tardar unos segundos)… Si el navegador lo pregunta, acepta compartirla.";
+  mejorPosicion(async posicion=>{
    const {longitude,latitude,accuracy}=posicion.coords;
    const punto=puntoEnMapa(longitude,latitude);
    const depto=punto&&formaEnPunto([...mapaZona.svg.querySelectorAll("[data-zona-depto]")],...punto,[1,2,3,4]);
@@ -1657,7 +1675,7 @@ function iniciarUbicacionZona(){
    mapaZona.elegir(clave);
    marcarUbicacion(...punto);
    const nombreDepto=sinPunto(zonaDepartamentos.get(clave).name);
-   const precision=accuracy>1000?` La precisión es de unos ${fmtData(Math.round(accuracy/1000))} km: revisa que el municipio sea el tuyo.`:"";
+   const precision=accuracy>1000?` La precisión es de unos ${fmtData(Math.round(accuracy/1000))} km: revisa que el municipio sea el tuyo.`:accuracy>150?` La precisión es de unos ${fmtData(Math.round(accuracy))} m: si estás cerca del límite con otro municipio, revisa que sea el tuyo.`:"";
    await cargarMunicipios(codigoDeptoMapa(clave));
    await actualizarMapaZona();
    boton.disabled=false;
@@ -1676,7 +1694,7 @@ function iniciarUbicacionZona(){
    estado.textContent=error.code===error.PERMISSION_DENIED
     ?"No diste permiso para usar tu ubicación. Puedes activarlo en el navegador o elegir el lugar en los filtros."
     :"No se pudo obtener tu ubicación. Inténtalo de nuevo o elige el lugar en los filtros.";
-  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  });
  });
  document.getElementById("resetZoneFilters").addEventListener("click",()=>{
   quitarMarcaUbicacion();

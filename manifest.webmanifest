@@ -1,0 +1,23 @@
+{
+  "name": "Indecol · Indicadores de delitos en Colombia",
+  "short_name": "Indecol",
+  "description": "Consulta los casos reportados por la Policía Nacional (SIEDCO) por año, delito y territorio.",
+  "lang": "es-CO",
+  "start_url": "./index.html?origen=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0F2234",
+  "theme_color": "#0F2234",
+  "categories": ["education", "news"],
+  "icons": [
+    {"src": "assets/pwa/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/pwa/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/pwa/icono-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Tu zona", "url": "./index.html#tu-zona", "icons": [{"src": "assets/pwa/icono-192.png", "sizes": "192x192"}]},
+    {"name": "Análisis", "url": "./index.html#analisis", "icons": [{"src": "assets/pwa/icono-192.png", "sizes": "192x192"}]},
+    {"name": "Jóvenes", "url": "./index.html#jovenes", "icons": [{"src": "assets/pwa/icono-192.png", "sizes": "192x192"}]}
+  ]
+}
