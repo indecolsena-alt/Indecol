@@ -57,18 +57,46 @@
     <fieldset><legend>Sonidos del quiz</legend><div class="ex-opciones" data-grupo="sonido">
      <button type="button" data-valor="1">Activados</button><button type="button" data-valor="0">Silenciados</button></div></fieldset>
    </div>
+   <div class="ex-panel" id="exPanelInstalar" role="dialog" aria-label="Instalar la app" hidden>
+    <h3>Instalar Indecol</h3>
+    <p>Úsala como una app en tu celular: abre con un toque desde la pantalla de inicio y se actualiza sola.</p>
+    <ol class="ex-pasos-instalar">
+     <li>Abre esta página en <strong>Chrome</strong> (Android).</li>
+     <li>Toca los <strong>tres puntos ⋮</strong> arriba a la derecha.</li>
+     <li>Elige <strong>«Instalar app»</strong> o <strong>«Añadir a la pantalla de inicio»</strong>.</li>
+    </ol>
+    <p class="ex-instalar-nota">En iPhone: botón Compartir y luego «Añadir a pantalla de inicio».</p>
+    <button type="button" class="ex-accion ex-instalar-ya" hidden>Instalar ahora</button>
+   </div>
+   <button type="button" class="ex-tab" aria-expanded="false" aria-controls="exGrupo" aria-label="Mostrar botones de ayuda, lectura e instalación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+   <div class="ex-grupo" id="exGrupo" hidden>
    <button type="button" class="ex-boton ex-ayuda" aria-expanded="false" aria-controls="exPanelAyuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><span>Ayuda</span></button>
-   <button type="button" class="ex-boton ex-prefs" aria-expanded="false" aria-controls="exPanelPrefs" aria-label="Preferencias de lectura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l5-12 5 12M5 14h6M15 18l3.5-8L22 18M16.4 15.5h4.2"/></svg><span>Aa</span></button>`;
+   <button type="button" class="ex-boton ex-prefs" aria-expanded="false" aria-controls="exPanelPrefs" aria-label="Preferencias de lectura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l5-12 5 12M5 14h6M15 18l3.5-8L22 18M16.4 15.5h4.2"/></svg><span>Aa</span></button>
+   <button type="button" class="ex-boton ex-instalar" aria-expanded="false" aria-controls="exPanelInstalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg><span>Instalar app</span></button>
+   </div>`;
   document.body.appendChild(dock);
-  const paneles={ayuda:$("exPanelAyuda"),prefs:$("exPanelPrefs")};
-  const botones={ayuda:dock.querySelector(".ex-ayuda"),prefs:dock.querySelector(".ex-prefs")};
+  const paneles={ayuda:$("exPanelAyuda"),prefs:$("exPanelPrefs"),instalar:$("exPanelInstalar")};
+  const botones={ayuda:dock.querySelector(".ex-ayuda"),prefs:dock.querySelector(".ex-prefs"),instalar:dock.querySelector(".ex-instalar")};
+  const tab=dock.querySelector(".ex-tab"),grupo=$("exGrupo");
+  const mostrarGrupo=ver=>{
+   grupo.hidden=!ver;tab.setAttribute("aria-expanded",String(ver));dock.classList.toggle("ex-abierto",ver);
+   tab.setAttribute("aria-label",ver?"Ocultar los botones":"Mostrar botones de ayuda, lectura e instalación");
+   if(!ver)cerrar();
+  };
+  tab.addEventListener("click",()=>mostrarGrupo(grupo.hidden));
+  // si ya está instalada (se abrió como app) no tiene sentido ofrecer instalarla
+  if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)botones.instalar.hidden=true;
+  let instalador=null;const ya=dock.querySelector(".ex-instalar-ya");
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();instalador=e;ya.hidden=false});
+  ya.addEventListener("click",async()=>{if(!instalador)return;instalador.prompt();await instalador.userChoice.catch(()=>{});instalador=null;ya.hidden=true;cerrar()});
+  addEventListener("appinstalled",()=>{botones.instalar.hidden=true;cerrar()});
   const cerrar=()=>Object.keys(paneles).forEach(k=>{paneles[k].hidden=true;botones[k].setAttribute("aria-expanded","false")});
   Object.keys(botones).forEach(k=>botones[k].addEventListener("click",()=>{
    const abrir=paneles[k].hidden;cerrar();
    if(abrir){paneles[k].hidden=false;botones[k].setAttribute("aria-expanded","true");paneles[k].querySelector("a,button")?.focus({preventScroll:true})}
   }));
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(!paneles.ayuda.hidden||!paneles.prefs.hidden)){cerrar();}});
-  document.addEventListener("click",e=>{if(!dock.contains(e.target)||e.target.closest("[data-cerrar]"))cerrar()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(!paneles.ayuda.hidden||!paneles.prefs.hidden||!paneles.instalar.hidden)){cerrar();}});
+  document.addEventListener("click",e=>{if(!dock.contains(e.target)){mostrarGrupo(false)}else if(e.target.closest("[data-cerrar]"))cerrar()});
   const marcar=()=>{
    const actuales={tema:preferencias.tema,letra:String(preferencias.letra),sonido:leer("indecol_quiz_sonido","1")==="0"?"0":"1"};
    dock.querySelectorAll(".ex-opciones").forEach(grupo=>grupo.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.valor===actuales[grupo.dataset.grupo]))));

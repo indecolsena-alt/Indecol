@@ -263,3 +263,39 @@ html[data-tema="oscuro"] :where(a,button,select,input,textarea,summary,[tabindex
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
  .ex-reveal{opacity:1!important;transform:none!important}
 }
+
+/* ---- botones flotantes escondidos tras una viñeta ---- */
+.ex-dock{align-items:flex-end;gap:8px}
+.ex-grupo{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.ex-grupo[hidden]{display:none}
+.ex-tab{width:34px;height:52px;padding:0;border:0;border-radius:0 16px 16px 0;margin-left:-16px;background:#203D56;color:#F0E2CF;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px #0f223466;opacity:.92;transition:opacity .2s,background .2s}
+.ex-tab:hover,.ex-tab:focus-visible{opacity:1;background:#9C2F2F}
+.ex-tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+.ex-dock.ex-abierto .ex-tab svg{transform:rotate(180deg)}
+.ex-dock.ex-abierto .ex-tab{margin-left:0;border-radius:16px}
+.ex-instalar{background:#E6BF8B;color:#0F2234}
+.ex-instalar[hidden]{display:none}
+.ex-pasos-instalar{margin:0 0 10px;padding-left:20px;font-size:13.5px;line-height:1.55}
+.ex-instalar-nota{font-size:12.5px;opacity:.85}
+.ex-instalar-ya{width:100%;padding:11px 14px;border-radius:999px;border:0;background:#203D56;color:#F0E2CF;font:700 14px Poppins,system-ui,sans-serif;cursor:pointer}
+.ex-instalar-ya[hidden]{display:none}
+.ex-panel{bottom:66px}
+html[data-tema="oscuro"] .ex-tab{background:#13273B;box-shadow:0 0 0 1px rgba(240,226,207,.25),0 8px 22px #000a}
+html[data-tema="oscuro"] .ex-instalar{background:#E6BF8B;color:#0F2234}
+html[data-tema="oscuro"] .ex-instalar-ya{background:#E6BF8B!important;color:#0F2234!important}
+html[data-tema="oscuro"] .ex-pasos-instalar,html[data-tema="oscuro"] .ex-pasos-instalar li{color:#F0E2CF}
+@media(max-width:700px){
+ .ex-dock{left:0;bottom:10px;transform:none;opacity:1}
+ .ex-instalar span{display:inline}
+ .ex-grupo{max-width:calc(100vw - 52px)}
+ .ex-dock .ex-panel{left:10px}
+}
+@media print{.ex-tab,.ex-grupo{display:none!important}}
+.ex-panel .ex-pasos-instalar li strong{display:inline}
+@media(max-width:700px){
+ .ex-prefs span{display:none}
+ .ex-prefs{padding:0 14px}
+ .ex-instalar span{font-size:0}
+ .ex-instalar span::after{content:"Instalar";font-size:14px}
+ .ex-grupo{max-width:calc(100vw - 120px)}
+}
