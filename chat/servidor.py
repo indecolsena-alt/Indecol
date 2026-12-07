@@ -1085,6 +1085,11 @@ def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
             pregunta,
             contexto,
             columna_grupo=agregar_por,
+            respaldo=(
+                _frase_sin_modelo(filtros, metrica, unidad, etiqueta)
+                .replace("{numero}", texto_numero.split()[0])
+                .replace("{unidad}", unidad)
+            ),
         )
 
     return responder(
@@ -1408,15 +1413,18 @@ def _rellenar_frase(
     pregunta: str,
     contexto: dict[str, str] | None = None,
     columna_grupo: str | None = None,
+    respaldo: str | None = None,
 ) -> str:
     """Texto final: la frase del modelo con la cifra verificada de la base.
 
     Si la frase del modelo trae una cifra que no es la de la consulta (ni un
-    dato que la persona misma escribio), esa frase era inventada y se
-    reemplaza por una redaccion con el dato verificado.
+    dato que la persona misma escribio, ni el grupo que devolvio la
+    consulta), esa frase era inventada y se reemplaza por `respaldo`: una
+    redaccion del servidor con el dato verificado.
     """
+    respaldo = respaldo or f"El total verificado en la base es {texto_numero}."
     if not frase.strip():
-        return f"El total verificado en la base es {texto_numero}."
+        return respaldo
 
     contexto = contexto or {}
 
@@ -1457,8 +1465,13 @@ def _rellenar_frase(
     validas |= {
         sin_separadores(c) for c in re.findall(r"\d[\d.,]*", pregunta)
     }
+    # El grupo que devolvio la consulta (el ano 2024, por ejemplo) tambien
+    # sale de la base: es valido.
+    validas |= {
+        sin_separadores(c) for c in re.findall(r"\d[\d.,]*", str(etiqueta or ""))
+    }
     if cifras - validas:
-        return f"El total verificado en la base es {texto_numero}."
+        return respaldo
     return texto
 
 
