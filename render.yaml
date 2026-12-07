@@ -1,0 +1,29 @@
+# Servidor del chat de Indecol en Render (plan gratis).
+# En Render: New > Blueprint > este repositorio. Solo pide LLM_API_KEY.
+services:
+  - type: web
+    name: indecol-chat
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./nube/Dockerfile
+    dockerContext: .
+    healthCheckPath: /salud
+    autoDeploy: true
+    # Solo se reconstruye cuando cambia el chat o la base, no con cada cambio del sitio.
+    buildFilter:
+      paths:
+        - chat/**
+        - nube/**
+        - DataBase/hecho.parquet
+    envVars:
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
+      - key: LLM_MODEL
+        value: gemini-3.5-flash
+      - key: LLM_MAX_TOKENS
+        value: "4000"
+      - key: LLM_REASONING_EFFORT
+        value: low
