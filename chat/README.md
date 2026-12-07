@@ -103,7 +103,7 @@ queda asi:
 ```ini
 LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
 LLM_API_KEY=pega_aqui_tu_api_key
-LLM_MODEL=gemini-3.8-flash
+LLM_MODEL=gemini-3.5-flash
 ```
 
 `chat/.env` esta en `.gitignore`: **nunca se sube**.
@@ -111,6 +111,9 @@ LLM_MODEL=gemini-3.8-flash
 > Nota sobre el modelo: `gemini-2.5-flash` quedo obsoleto el 1 de diciembre
 > de 2026 y ahora las peticiones se redirigen a `gemini-3.5-flash-lite`.
 > Google recomienda `gemini-3.8-flash` para proyectos nuevos.
+> El 7 de diciembre de 2026 `gemini-3.8-flash` respondia "alta demanda" (503)
+> a todas las preguntas; `gemini-3.5-flash` respondio bien y rapido (unos 3 s).
+> Cuando el 3.8 se descongestione se puede volver a el cambiando `LLM_MODEL`.
 
 > Nota sobre `LLM_MAX_TOKENS` y `LLM_REASONING_EFFORT`: en Gemini el limite
 > de tokens de salida **incluye** los tokens de pensamiento. Con `low` y
