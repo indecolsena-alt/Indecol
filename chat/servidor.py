@@ -282,6 +282,9 @@ PALABRAS_DE_DELITO = (
     r"delicuencia|hecho|hechos|seminaritrifugo|atraco|asalto|estafa|"
     r"homicidio|homicidios|violencia)\b"
 )
+PALABRAS_GENERICAS_DE_DELITO = (
+    r"\b(tipo de delito|delito|delitos|crimen|crimenes|delicuencia|hecho|hechos)\b"
+)
 
 # Columnas por las que se puede agrupar cuando la pregunta pide un desglose.
 CORTES = ("mes", "departamento", "municipio", "region", "delito", "tematica", "anio")
@@ -323,6 +326,16 @@ PALABRAS_DE_ANDAMIAJE = {
     "por", "segun", "respecto", "nivel", "categoria", "tipo", "clase",
     "magnitude", "escala", "frecuencia", "ranking", "tabla", "grafico",
     "serie", "evolucion", "comportamiento", "contexto", "panorama",
+    # Verbos y palabras de relleno frecuentes ("¿cual ES el delito con mas
+    # casos?", "dime cuantos...").
+    "es", "son", "fue", "era", "eran", "sea", "sean", "ha", "han", "habia",
+    "hubiera", "esta", "estan", "estuvo", "dime", "dame", "muestrame",
+    "quiero", "saber", "conocer", "puedes", "podrias", "me", "mi", "lo",
+    "le", "les", "su", "sus", "este", "esta", "ese", "esa", "ultimo",
+    "ultima", "durante", "desde", "hasta", "sobre", "cifra", "cifras",
+    "cantidad", "veces", "frecuente", "frecuentes", "comun", "comunes",
+    "alto", "alta", "altos", "altas", "maximo", "maxima", "minimo", "minima",
+    "principal", "principales", "top", "primero", "primera", "lugar",
 }
 
 # Palabras que nombran la metrica: tambien son "conocidas".
@@ -505,6 +518,10 @@ def _menciona_delito(pregunta: str, catalogo: mod_catalogo.Catalogo) -> bool:
     if catalogo.buscar_delito_puntuado(pregunta):
         return True
     baja = _sin_tildes(pregunta).lower()
+    # Las palabras genericas ("delito", "crimen", "hechos") no nombran un
+    # delito concreto: "¿cual es el delito con mas casos?" pide un desglose
+    # por delito, no un delito llamado "delito".
+    baja = re.sub(PALABRAS_GENERICAS_DE_DELITO, " ", baja)
     return bool(re.search(PALABRAS_DE_DELITO, baja))
 
 

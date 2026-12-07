@@ -6,14 +6,15 @@ Si LLM_API_KEY esta vacia, el servidor arranca en MODO STUB: responde con el
 catalogo y el SQL, sin llamar a ningun modelo. Asi el sitio funciona y se
 puede probar sin credenciales.
 
-Si el proveedor responde 429 (limite de consultas del plan gratuito), se
-devuelve un mensaje claro en vez de un error 500.
+Si el proveedor responde 429 (limite por minuto) o 503 (saturado), se prueban
+los modelos de LLM_MODELOS_RESPALDO y, si todos fallan, un mensaje claro.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -32,6 +33,19 @@ MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "1200"))
 # esta definido: en Gemini cuenta para los tokens de respuesta y conviene
 # bajarlo para que la respuesta quepa en LLM_MAX_TOKENS.
 REASONING_EFFORT = os.environ.get("LLM_REASONING_EFFORT", "").strip()
+
+
+def _leer_respaldo() -> list[str]:
+    """Modelos de respaldo (separados por coma). Cada modelo de Gemini tiene
+    su propio limite por minuto: si el principal responde 429 (limite) o 503
+    (saturado), se prueba el siguiente."""
+    texto = os.environ.get("LLM_MODELOS_RESPALDO", "gemini-3.5-flash-lite")
+    return [m.strip() for m in texto.split(",") if m.strip()]
+
+
+MODELOS_RESPALDO = _leer_respaldo()
+# Segundos de espera antes de la segunda vuelta por los modelos.
+ESPERA_REINTENTO_S = float(os.environ.get("LLM_ESPERA_REINTENTO", "4"))
 
 # Valor de ejemplo del .env.example. Si alguien renombra el ejemplo a .env y
 # se olvida de pegar su clave, esto se trata como "sin clave": el servidor
@@ -53,9 +67,12 @@ MENSAJE_CLAVE_DE_EJEMPLO = (
 )
 
 MENSAJE_LIMITE = (
-    "Limite de consultas alcanzado, intenta mas tarde. "
-    "(El proveedor respondio 429; los planes gratuitos de OpenRouter tienen "
-    "un limite por minuto.)"
+    "Ahora mismo hay muchas preguntas al mismo tiempo y llegue al limite "
+    "por minuto. Espera un momento y vuelve a preguntar."
+)
+MENSAJE_SATURADO = (
+    "El servicio de inteligencia artificial esta saturado en este momento. "
+    "Espera un momento y vuelve a preguntar."
 )
 
 
@@ -89,8 +106,9 @@ def _cargar_dotenv(ruta: Path | None = None) -> None:
 def cargar_config() -> None:
     """Carga el .env y recalcula la configuracion global."""
     global BASE_URL, API_KEY, MODELO, EN_STUB, TIMEOUT_S, MAX_TOKENS
-    global REASONING_EFFORT
+    global REASONING_EFFORT, MODELOS_RESPALDO
     _cargar_dotenv()
+    MODELOS_RESPALDO = _leer_respaldo()
     BASE_URL = os.environ.get("LLM_BASE_URL", BASE_URL).rstrip("/")
     API_KEY = os.environ.get("LLM_API_KEY", "").strip()
     MODELO = os.environ.get("LLM_MODEL", MODELO)
@@ -111,13 +129,44 @@ def estado() -> dict[str, Any]:
     }
 
 
+class _Ocupado(Exception):
+    """El modelo respondio 429 (limite) o 503 (saturado): probar otro."""
+
+    def __init__(self, codigo: int):
+        super().__init__(codigo)
+        self.codigo = codigo
+
+
 def llamar_modelo(mensajes: list[dict[str, str]], temperatura: float = 0.0) -> RespuestaModelo:
-    """Llama al modelo. Lanza ErrorModelo si falla."""
+    """Llama al modelo. Lanza ErrorModelo si falla.
+
+    Si el modelo principal esta en su limite por minuto (429) o saturado
+    (503), prueba los de LLM_MODELOS_RESPALDO; si todos lo estan, espera
+    unos segundos y da una segunda vuelta.
+    """
     if EN_STUB:
         raise ErrorModelo(MENSAJE_STUB)
 
+    modelos = [MODELO] + [m for m in MODELOS_RESPALDO if m != MODELO]
+    codigos: list[int] = []
+    for vuelta in range(2):
+        if vuelta:
+            time.sleep(ESPERA_REINTENTO_S)
+        for modelo in modelos:
+            try:
+                return _llamar_una_vez(modelo, mensajes, temperatura)
+            except _Ocupado as exc:
+                codigos.append(exc.codigo)
+    if 429 in codigos:
+        raise ErrorModelo(MENSAJE_LIMITE)
+    raise ErrorModelo(MENSAJE_SATURADO)
+
+
+def _llamar_una_vez(
+    modelo: str, mensajes: list[dict[str, str]], temperatura: float
+) -> RespuestaModelo:
     payload = {
-        "model": MODELO,
+        "model": modelo,
         "messages": mensajes,
         "temperature": temperatura,
         "max_tokens": MAX_TOKENS,
@@ -148,8 +197,8 @@ def llamar_modelo(mensajes: list[dict[str, str]], temperatura: float = 0.0) -> R
             detalle = exc.read().decode("utf-8")[:300]
         except Exception:  # noqa: BLE001
             pass
-        if exc.code == 429:
-            raise ErrorModelo(MENSAJE_LIMITE) from exc
+        if exc.code in (429, 503):
+            raise _Ocupado(exc.code) from exc
         raise ErrorModelo(
             f"El proveedor respondio {exc.code}: {detalle or exc.reason}"
         ) from exc
@@ -166,7 +215,7 @@ def llamar_modelo(mensajes: list[dict[str, str]], temperatura: float = 0.0) -> R
         texto = cuerpo["choices"][0]["message"]["content"]
     except (KeyError, IndexError) as exc:
         raise ErrorModelo(f"Respuesta inesperada del modelo: {str(cuerpo)[:200]}") from exc
-    return RespuestaModelo(texto=texto, modelo=MODELO, stub=False)
+    return RespuestaModelo(texto=texto, modelo=modelo, stub=False)
 
 
 def extraer_json(texto: str) -> dict[str, Any] | None:
