@@ -1,0 +1,17 @@
+# Solo se usa al construir el servidor del chat (nube/Dockerfile).
+# Nunca entran claves ni entornos locales.
+**/.env
+**/.env.*
+**/.venv
+**/__pycache__
+chat/keys
+.git
+DataBase/*
+!DataBase/hecho.parquet
+assets
+css
+js
+docs
+documentos
+scripts
+*.pdf

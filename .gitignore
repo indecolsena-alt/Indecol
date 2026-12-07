@@ -1,5 +1,6 @@
-# Base de datos: nunca se sube (son cientos de MB)
-/DataBase/
+# Base de datos: no se sube (son cientos de MB), salvo hecho.parquet (~13 MB), que usa el chat en la nube
+/DataBase/*
+!/DataBase/hecho.parquet
 
 # Llave privada de firma del catalogo OKF. NUNCA se sube.
 chat/keys/*.key

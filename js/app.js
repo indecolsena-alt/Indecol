@@ -2659,7 +2659,15 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
 (() => {
   // Se prueban las dos formas de llamar al backend: en Windows "localhost"
   // puede resolver a IPv6 mientras el servidor escucha en IPv4.
-  const HOSTS = ["http://localhost:8000", "http://127.0.0.1:8000"];
+  // En el sitio publicado se usa el servidor en la nube, cuya direccion va
+  // en <meta name="indecol-chat" content="https://..."> de index.html.
+  const esLocal = location.protocol === "file:" ||
+    /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const metaChat = document.querySelector('meta[name="indecol-chat"]');
+  const urlNube = ((metaChat && metaChat.content) || "").trim().replace(/\/+$/, "");
+  const HOSTS = esLocal || !urlNube
+    ? ["http://localhost:8000", "http://127.0.0.1:8000"]
+    : [urlNube];
   let hostActivo = HOSTS[0];
   const pedir = (ruta, opciones) => fetch(hostActivo + ruta, opciones);
   const preguntar = (ruta, opciones) => pedir(ruta, opciones).catch(async error => {
@@ -2837,8 +2845,11 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
       const sinConexion = /Failed to fetch|NetworkError|load failed/i.test(mensaje);
       Pintar.mensaje(
         sinConexion
-          ? "No pude conectarme con el chat. El backend no está corriendo: " +
-            "arráncalo con «py -m uvicorn servidor:app» dentro de la carpeta chat. " +
+          ? (esLocal
+            ? "No pude conectarme con el chat. El backend no está corriendo: " +
+              "arráncalo con «py -m uvicorn servidor:app» dentro de la carpeta chat. "
+            : "No pude conectarme con el chat. Si llevaba un rato sin uso, " +
+              "puede tardar hasta un minuto en despertar: vuelve a intentarlo. ") +
             "Mientras tanto puedes explorar los datos en Análisis y Tu zona."
           : `No pude responder: ${mensaje}`,
         "is-error"

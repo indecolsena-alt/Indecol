@@ -9,10 +9,15 @@ Reglas que se aplican EN CODIGO, no confiando en el modelo:
   - Conexion de solo lectura: el archivo nunca se modifica.
   - Solo se admiten las columnas de la tabla; `cantidad` esta vetada como
     columna de agregacion porque mezcla unidades.
+  - La base se carga en memoria (tabla `hechos`) y DESPUES se apaga el
+    acceso a archivos de DuckDB (enable_external_access=false) y se bloquea
+    la configuracion. Ninguna consulta puede leer otros archivos del equipo,
+    aunque pase los filtros de texto.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from dataclasses import dataclass
@@ -52,6 +57,18 @@ COLUMNAS_CON_ACENTO = {"año"}
 COLUMNAS_EN_MAYUSCULAS = {"delito", "tematica", "departamento", "municipio", "mes"}
 
 TIMEOUT_SEGUNDOS = 10
+
+# Referencias a la base que escribe el modelo (read_csv_auto('DataBase/...')
+# o read_parquet(...)). Se cambian por la tabla en memoria `hechos`.
+_FUENTE_BASE = re.compile(r"\b(?:read_csv_auto|read_csv|read_parquet)\s*\([^)]*\)", re.I)
+
+# Funciones que leen archivos, variables del sistema o la configuracion.
+# Despues de cambiar la fuente por `hechos` no debe quedar ninguna.
+_FUNCIONES_PROHIBIDAS = re.compile(
+    r"\b(read_\w+|\w*_scan|glob|getenv|sniff_csv|parquet_\w+|duckdb_\w+"
+    r"|query|query_table|current_setting|which_secret|load_extension)\s*\(",
+    re.I,
+)
 
 
 def _normalizar_mayusculas(sql: str) -> str:
@@ -99,36 +116,62 @@ class EjecutorDuckDB:
         if not self.csv_path.is_file():
             raise FileNotFoundError(f"No existe la base: {self.csv_path}")
         self.timeout_s = timeout_s
-        self.en_memoria = en_memoria
+        # Siempre en memoria: es la unica forma de apagar el acceso a
+        # archivos (una consulta que lee el CSV del disco lo necesita).
+        # El parametro se conserva para no romper a quien lo pase.
+        self.en_memoria = True
         self._conexion: duckdb.DuckDBPyConnection | None = None
-        self.ultima_fuente = f"read_csv_auto('{self.csv_path.as_posix()}')"
+        ruta = self.csv_path.as_posix().replace("'", "''")
+        # hecho.duckdb: la base ya armada en disco. Usa poca memoria (sirve
+        # para servidores gratis de 512 MB): DuckDB lee solo lo que necesita.
+        self.en_disco = self.csv_path.suffix.lower() == ".duckdb"
+        if self.csv_path.suffix.lower() == ".parquet":
+            self._fuente_archivo = f"read_parquet('{ruta}')"
+        else:
+            self._fuente_archivo = f"read_csv_auto('{ruta}')"
+        self.ultima_fuente = "hechos"
         self._cargada = False
+        self.segundos_carga = 0.0
 
     # ------------------------------------------------------------------ #
     # Conexion
     # ------------------------------------------------------------------ #
     def _preparar(self) -> None:
-        """Si se pidio el modo en memoria, carga la tabla una vez."""
-        if self._cargada or not self.en_memoria:
-            return
-        inicio = time.time()
-        self.conexion.execute(
-            f"CREATE TABLE hechos AS SELECT * FROM {self.ultima_fuente}"
-        )
-        self.ultima_fuente = "hechos"
-        self._cargada = True
-        self.segundos_carga = time.time() - inicio
+        """Carga la tabla una vez (lo hace la propiedad `conexion`)."""
+        _ = self.conexion
 
     @property
     def conexion(self) -> duckdb.DuckDBPyConnection:
         if self._conexion is None:
-            # DuckDB no admite access_mode=READ_ONLY sobre una base en
-            # memoria ("Cannot launch in-memory database in read-only mode"),
-            # asi que la proteccion real es:
-            #   1. el CSV se abre en solo lectura (permisos del archivo),
-            #   2. la validacion rechaza cualquier sentencia que no sea SELECT,
-            #   3. solo se consultan columnas de la tabla.
-            self._conexion = duckdb.connect()
+            # 1. Se carga la base en memoria, tabla `hechos`.
+            # 2. Se apaga el acceso a archivos y se bloquea la configuracion:
+            #    desde aqui ninguna consulta puede leer read_text('C:/...'),
+            #    read_csv('/etc/passwd'), getenv(...), etc., ni volver a
+            #    encender el acceso con SET.
+            inicio = time.time()
+            if self.en_disco:
+                # Solo lectura y sin acceso a ningun otro archivo desde el
+                # primer momento.
+                conexion = duckdb.connect(
+                    str(self.csv_path),
+                    read_only=True,
+                    config={
+                        "enable_external_access": False,
+                        "memory_limit": os.environ.get("INDECOL_MEMORIA", "300MB"),
+                        "threads": int(os.environ.get("INDECOL_HILOS", "2")),
+                    },
+                )
+                conexion.execute("SELECT 1 FROM hechos LIMIT 1").fetchall()
+            else:
+                conexion = duckdb.connect()
+                conexion.execute(
+                    f"CREATE TABLE hechos AS SELECT * FROM {self._fuente_archivo}"
+                )
+                conexion.execute("SET enable_external_access = false")
+            conexion.execute("SET lock_configuration = true")
+            self.segundos_carga = time.time() - inicio
+            self._cargada = True
+            self._conexion = conexion
         return self._conexion
 
     def cerrar(self) -> None:
@@ -155,6 +198,14 @@ class EjecutorDuckDB:
         if not re.match(r"^\s*(select|with)\b", texto, re.I):
             raise SqlRechazado(
                 "Solo se permiten consultas SELECT (o WITH ... SELECT)."
+            )
+
+        # La base se consulta como la tabla `hechos`. Cualquier otra funcion
+        # que lea archivos o el sistema se rechaza.
+        texto = _FUENTE_BASE.sub("hechos", texto)
+        if _FUNCIONES_PROHIBIDAS.search(texto):
+            raise SqlRechazado(
+                "Solo se puede consultar la tabla de delitos (hechos)."
             )
 
         # Palabras clave peligrosas como palabra suelta.
@@ -234,14 +285,7 @@ class EjecutorDuckDB:
           resuelve contra el directorio de trabajo actual, que no siempre es
           la raiz del proyecto.
         """
-        if self.en_memoria and self._cargada:
-            return re.sub(r"read_csv_auto\s*\([^)]*\)", "hechos", sql)
-        # el catalogo firmado todavia nombra la base como hecho.csv: se aceptan los dos nombres
-        for patron in ("DataBase/Delitos_final.csv", "./DataBase/Delitos_final.csv",
-                       "DataBase/hecho.csv", "./DataBase/hecho.csv"):
-            if patron in sql:
-                return sql.replace(patron, str(self.csv_path))
-        return sql
+        return _FUENTE_BASE.sub("hechos", sql)
 
     def ejecutar(self, sql: str) -> ResultadoSql:
         """Valida y ejecuta. Lanza SqlRechazado o duckdb errors."""
@@ -272,9 +316,10 @@ class EjecutorDuckDB:
     # ------------------------------------------------------------------ #
     def medir(self, sql: str) -> float:
         """Cuanto tarda una consulta. Devuelve los segundos."""
+        consulta = self.validar(sql)
         inicio = time.time()
         try:
-            self.conexion.execute(self.validar(sql)).fetchall()
+            self.conexion.execute(consulta).fetchall()
         except SqlRechazado:
             raise
         except duckdb.Error:
@@ -284,6 +329,7 @@ class EjecutorDuckDB:
     def ejecutar_controlado(self, sql: str) -> ResultadoSql:
         """Como ejecutar(), pero corta la consulta si se pasa del timeout."""
         consulta = self.validar(sql)
+        self._preparar()
         inicio = time.time()
         try:
             # DuckDB no tiene timeout por sentencia; se envuelve la consulta

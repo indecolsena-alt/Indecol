@@ -40,7 +40,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from collections import deque
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -55,9 +57,30 @@ import valores as mod_valores  # noqa: E402
 RUTA_CATALOGO = Path(
     os.environ.get("INDECOL_CATALOGO", RAIZ / "chat" / "catalogo-okf")
 )
+# Se prefiere la base comprimida (hecho.parquet, ~13 MB, la misma informacion
+# que hecho.csv de ~820 MB); si no existe se usa el CSV.
+_BASE_PARQUET = RAIZ / "DataBase" / "hecho.parquet"
 RUTA_BASE = Path(
-    os.environ.get("INDECOL_BASE", RAIZ / "DataBase" / "hecho.csv")
+    os.environ.get(
+        "INDECOL_BASE",
+        _BASE_PARQUET if _BASE_PARQUET.is_file() else RAIZ / "DataBase" / "hecho.csv",
+    )
 )
+
+# Origenes web, ademas de los locales, que pueden llamar al chat. Separados
+# por coma. Por defecto, el sitio publicado en GitHub Pages.
+ORIGENES_PUBLICOS = [
+    o.strip().rstrip("/")
+    for o in os.environ.get(
+        "INDECOL_ORIGENES", "https://indecolsena-alt.github.io"
+    ).split(",")
+    if o.strip()
+]
+
+# Limites de uso, para que nadie agote la cuota del modelo.
+LIMITE_POR_MINUTO = int(os.environ.get("INDECOL_LIMITE_MINUTO", "8"))
+LIMITE_POR_DIA = int(os.environ.get("INDECOL_LIMITE_DIA", "60"))
+LIMITE_GLOBAL_DIA = int(os.environ.get("INDECOL_LIMITE_GLOBAL_DIA", "800"))
 # Cargar la base en memoria al arrancar: medido 0,01 s por consulta frente a
 # 2 s leyendo el CSV. Poner INDECOL_EN_MEMORIA=0 para leerlo del disco.
 EN_MEMORIA = os.environ.get("INDECOL_EN_MEMORIA", "1").lower() not in (
@@ -91,16 +114,61 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS: solo origenes locales. Se acepta tambien "null", que es el origen
-# que envia el navegador cuando la web se abre con doble clic (file://),
-# que es como se abre el sitio de Indecol. Cualquier otro origen se rechaza.
+# CORS: origenes locales y los publicos de INDECOL_ORIGENES. Se acepta
+# tambien "null", que es el origen que envia el navegador cuando la web se
+# abre con doble clic (file://). Cualquier otro origen se rechaza.
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"^(null|https?://(localhost|127\.0\.0\.1)(:\d+)?)$",
+    allow_origins=ORIGENES_PUBLICOS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+# ------------------------------------------------------------------ #
+# Limite de uso por visitante y total del dia (en memoria del proceso).
+# ------------------------------------------------------------------ #
+_USO_POR_IP: dict[str, deque[float]] = {}
+_USO_GLOBAL: deque[float] = deque()
+
+
+def _ip_cliente(request: Request) -> str:
+    reenviada = request.headers.get("x-forwarded-for", "")
+    if reenviada:
+        return reenviada.split(",")[0].strip()
+    return request.client.host if request.client else "desconocida"
+
+
+def _revisar_limite(request: Request) -> None:
+    """Lanza 429 si el visitante o el total del dia pasaron el limite."""
+    ahora = time.time()
+    hace_un_dia = ahora - 86400
+    while _USO_GLOBAL and _USO_GLOBAL[0] < hace_un_dia:
+        _USO_GLOBAL.popleft()
+    if len(_USO_GLOBAL) >= LIMITE_GLOBAL_DIA:
+        raise HTTPException(
+            status_code=429,
+            detail="El chat llego a su limite de preguntas de hoy. Vuelve manana.",
+        )
+    usos = _USO_POR_IP.setdefault(_ip_cliente(request), deque())
+    while usos and usos[0] < hace_un_dia:
+        usos.popleft()
+    if len(usos) >= LIMITE_POR_DIA:
+        raise HTTPException(
+            status_code=429,
+            detail="Hiciste muchas preguntas hoy. Vuelve manana.",
+        )
+    if sum(1 for t in usos if t > ahora - 60) >= LIMITE_POR_MINUTO:
+        raise HTTPException(
+            status_code=429,
+            detail="Vas muy rapido. Espera un minuto y vuelve a preguntar.",
+        )
+    if len(_USO_POR_IP) > 50000:  # evita que la tabla crezca sin fin
+        _USO_POR_IP.clear()
+        usos = _USO_POR_IP.setdefault(_ip_cliente(request), deque())
+    usos.append(ahora)
+    _USO_GLOBAL.append(ahora)
 
 # ------------------------------------------------------------------ #
 # Arranque: verificar el catalogo. Si falla, el servidor no levanta.
@@ -749,10 +817,11 @@ def _unidad_de_la_metrica(metrica: str) -> str:
 # Endpoint principal
 # ------------------------------------------------------------------ #
 @app.post("/preguntar", response_model=RespuestaChat)
-def preguntar(cuerpo: Pregunta) -> RespuestaChat:
+def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
     inicio = time.time()
     if CATALOGO is None or EJECUTOR is None or VALORES is None:
         raise HTTPException(status_code=503, detail="El servidor no esta listo.")
+    _revisar_limite(request)
 
     pregunta = cuerpo.pregunta.strip()
     estado_modelo = mod_modelo.estado()
@@ -1425,7 +1494,7 @@ def salud() -> dict[str, Any]:
             "tematicas": len(CATALOGO.tematicas),
             "ruta": str(CATALOGO.ruta),
         },
-        "base": {"ruta": str(RUTA_BASE), "en_memoria": EN_MEMORIA},
+        "base": {"archivo": RUTA_BASE.name, "en_memoria": True},
         "modelo": mod_modelo.estado(),
     }
 
