@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Genera el catalogo de conocimiento OKF v0.3 firmado (Signed OKF v1) del
-proyecto Indecol, leyendo DataBase/Delitos_final.csv en solo lectura.
+proyecto Indecol, leyendo DataBase/hecho.csv en solo lectura.
 
     python scripts/generar_catalogo_okf.py            # genera + firma
     python scripts/generar_catalogo_okf.py --verify   # verifica el bundle
@@ -11,7 +11,7 @@ proyecto Indecol, leyendo DataBase/Delitos_final.csv en solo lectura.
 Salida: chat/catalogo-okf/
 
 REGLA DE METRICAS (no negociable):
-    - `casos`            -> conteo de casos (unidad: registros)
+    - `casos`            -> conteo de casos (unidad: casos)
     - `cantidad_incautada` -> peso incautado (unidad: gramos)
     - `cantidad`         -> NUNCA se suma. Mezcla gramos, casos, personas,
                             victimas, vehiculos y armas segun la columna
@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "DataBase" / "Delitos_final.csv"
+SOURCE = ROOT / "DataBase" / "hecho.csv"
 BUNDLE = ROOT / "chat" / "catalogo-okf"
 KEY_DIR = ROOT / "chat" / "keys"
 PRIVATE_KEY = KEY_DIR / "indecol_okf_ed25519.key"
@@ -128,8 +128,8 @@ INCAUTACION_DELITOS = {"incautacion-de-estupefacientes", "incautacion-armas-de-f
 METRIC_META = {
     "casos": {
         "column": "casos",
-        "unidad": "registros",
-        "descripcion": "Conteo de casos reportados (registros de la base).",
+        "unidad": "casos",
+        "descripcion": "Conteo de casos reportados en la base.",
     },
     "cantidad_incautada": {
         "column": "cantidad_incautada",
@@ -242,7 +242,7 @@ def fmt(value: float) -> str:
 # Lectura de la base (solo lectura)
 # ------------------------------------------------------------------ #
 def read_source() -> dict[str, Any]:
-    """Recorre Delitos_final.csv una vez y agrega todo lo que el catalogo necesita."""
+    """Recorre hecho.csv una vez y agrega todo lo que el catalogo necesita."""
     if not SOURCE.is_file():
         raise FileNotFoundError(f"No se encontro la base: {SOURCE}")
 
@@ -349,7 +349,7 @@ def write(path: Path, text: str) -> None:
 
 def build_bundle(data: dict[str, Any]) -> None:
     generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-    source_rel = "/DataBase/Delitos_final.csv"
+    source_rel = "/DataBase/hecho.csv"
 
     # ---------------- indice de la raiz ---------------- #
     cat_lines = []
@@ -374,7 +374,7 @@ def build_bundle(data: dict[str, Any]) -> None:
         "",
         "# Fuente",
         "",
-        "* [Base SIEDCO (Delitos_final.csv)](fuente/hecho.md) - Columnas validas, reglas de suma y hash del archivo.",
+        "* [Base SIEDCO (hecho.csv)](fuente/hecho.md) - Columnas validas, reglas de suma y hash del archivo.",
         "",
         "# Computaciones atestiguadas",
         "",
@@ -415,7 +415,7 @@ def build_bundle(data: dict[str, Any]) -> None:
             "",
             "# Metricas",
             "",
-            f"- `casos`: {fmt(cat['casos'])} casos (unidad: registros).",
+            f"- `casos`: {fmt(cat['casos'])} casos (unidad: casos).",
         ])
         if cat["gi"] > 0:
             body += f"\n- `cantidad_incautada`: {fmt(cat['gi'])} gramos incautados."
@@ -493,14 +493,14 @@ def build_bundle(data: dict[str, Any]) -> None:
     fuente_body = "\n".join([
         "# Base SIEDCO",
         "",
-        f"Archivo `DataBase/Delitos_final.csv` con {fmt(data['total_rows'])} registros "
+        f"Archivo `DataBase/hecho.csv` con {fmt(data['total_rows'])} registros "
         f"y {len(data['crimes'])} delitos, de {data['years'][0]} a {data['years'][-1]}.",
         "",
         "# Reglas de suma",
         "",
         "| Columna | Uso | Unidad |",
         "|:---|:---|:---|",
-        "| `casos` | **SI** — conteo de casos reportados | registros |",
+        "| `casos` | **SI** — conteo de casos reportados | casos |",
         "| `cantidad_incautada` | **SI** — peso incautado | gramos |",
         "| `cantidad` | **NO** — nunca sumar | mezclada |",
         "",
@@ -542,7 +542,7 @@ def build_bundle(data: dict[str, Any]) -> None:
     ])
     fuente_text = frontmatter([
         ("type", "Dataset"),
-        ("title", "Base SIEDCO (Delitos_final.csv)"),
+        ("title", "Base SIEDCO (hecho.csv)"),
         ("description", "Base de solo lectura con los hechos delictivos de Colombia 2020-2026."),
         ("tags", ["indecol", "siedco", "fuente"]),
         ("x-indecol-sha256", data["source_sha256"]),
@@ -551,7 +551,7 @@ def build_bundle(data: dict[str, Any]) -> None:
         ("x-indecol-desde", data["years"][0]),
         ("x-indecol-hasta", data["years"][-1]),
         ("sources", [{"id": "siedco", "resource": source_rel,
-                      "title": "Delitos_final.csv (copia local, no versionada)"}]),
+                      "title": "hecho.csv (copia local, no versionada)"}]),
     ]) + "\n" + fuente_body
     write(BUNDLE / "fuente" / "hecho.md", fuente_text)
 
@@ -561,12 +561,12 @@ def build_bundle(data: dict[str, Any]) -> None:
         title="Total nacional de casos",
         description="Suma de la columna `casos` sobre toda la base SIEDCO.",
         metric="casos",
-        unidad="registros",
+        unidad="casos",
         total=data["sum_casos"],
         generated_at=generated_at,
         sql=(
             "SELECT SUM(CAST(casos AS DOUBLE)) AS total\n"
-            "FROM read_csv_auto('DataBase/Delitos_final.csv', header=true, all_varchar=true)\n"
+            "FROM read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true)\n"
             "WHERE TRUE"
         ),
     )
@@ -580,7 +580,7 @@ def build_bundle(data: dict[str, Any]) -> None:
         generated_at=generated_at,
         sql=(
             "SELECT SUM(CAST(cantidad_incautada AS DOUBLE)) AS total\n"
-            "FROM read_csv_auto('DataBase/Delitos_final.csv', header=true, all_varchar=true)\n"
+            "FROM read_csv_auto('DataBase/hecho.csv', header=true, all_varchar=true)\n"
             "WHERE TRUE"
         ),
     )
@@ -602,7 +602,7 @@ def _write_computation(path: Path, *, title: str, description: str, metric: str,
         "```",
         "",
         "La consulta se ejecuta con DuckDB en modo solo lectura sobre "
-        "`DataBase/Delitos_final.csv`, que nunca se modifica.",
+        "`DataBase/hecho.csv`, que nunca se modifica.",
         "",
     ])
     text = frontmatter([
@@ -678,7 +678,7 @@ def build_manifest() -> dict[str, Any]:
         "files": files,
         "provenance": {
             "issuer": ISSUER,
-            "source": "DataBase/Delitos_final.csv (SIEDCO)",
+            "source": "DataBase/hecho.csv (SIEDCO)",
             "method": "sha256 per file; Ed25519 over the canonical manifest",
         },
         "issued_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),

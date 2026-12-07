@@ -1,5 +1,5 @@
 """
-Ejecucion de SQL sobre DataBase/Delitos_final.csv con DuckDB, en solo lectura.
+Ejecucion de SQL sobre DataBase/hecho.csv con DuckDB, en solo lectura.
 
 Reglas que se aplican EN CODIGO, no confiando en el modelo:
   - Solo SELECT. Cualquier otra palabra clave se rechaza.
