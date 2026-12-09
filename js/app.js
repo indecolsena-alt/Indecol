@@ -2239,7 +2239,7 @@ const tarjetaEquipo=e=>{
  const nombre=htmlSeguro(e.nombre);
  const indice=e.numero?`<span class="team-index" aria-label="Número ${Number(e.numero)}">${e.numero}</span>`:'<span class="team-index" aria-hidden="true">I</span>';
  const imagen=foto?`<figure class="team-portrait team-foto"><img src="assets/images/web/equipo/${archivo}.webp" alt="Fotografía de ${htmlSeguro(e.nombre.replace(/^Instructor /,""))}" width="360" height="360" loading="lazy" decoding="async"></figure>`:retratoIlustrado(e);
- return`<article class="eqb ${e.id}${foto?" con-foto":""}" role="listitem" tabindex="0" aria-label="${nombre}. ${htmlSeguro(e.desc)}.${foto?"":" Retrato ilustrado provisional."} Pulsa para ver su contacto.">
+ return`<article class="eqb ${e.id}${foto?" con-foto":""}" tabindex="0" aria-label="${nombre}. ${htmlSeguro(e.desc)}.${foto?"":" Retrato ilustrado provisional."} Pulsa para ver su contacto.">
  <div class="eqb-frente">${imagen}${indice}<h3>${nombre}</h3><p class="d">${htmlSeguro(e.desc)}</p></div>
  <div class="eqb-dorso" aria-hidden="true">
   <h3>${nombre}</h3><p class="d">${htmlSeguro(e.desc)}</p>
@@ -2253,7 +2253,7 @@ const tarjetaEquipo=e=>{
 };
 const grupoEquipo=(id,titulo,items,clase="")=>`<section class="team-group" aria-labelledby="${id}">
  <h3 id="${id}">${titulo}</h3>
- <div class="team-cards ${clase}" role="list">${items.map(tarjetaEquipo).join("")}</div>
+ <div class="team-cards ${clase}">${items.map(tarjetaEquipo).join("")}</div>
 </section>`;
 document.getElementById("eq").innerHTML=[
  grupoEquipo("team-instructors-title","Instructores",instructores,"team-instructors"),
@@ -2403,6 +2403,7 @@ const sds=CATEGORIAS.map((category,index)=>{
  slide.setAttribute("aria-hidden",String(index!==0));
  if(index===0)slide.style.backgroundImage=`url("${image.src}")`;
  slide.style.setProperty("--bp",image.position);
+ slide.setAttribute("role","img");
  slide.setAttribute("aria-label",`${image.label}: ${image.alt}`);
  heroCarousel.append(slide);
  return slide;

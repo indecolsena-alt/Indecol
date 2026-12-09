@@ -72,9 +72,11 @@
 .ex-sabias p{margin:0;font-size:clamp(17px,2.4vw,21px);line-height:1.5;text-align:left;hyphens:manual;animation:exSabias .5s ease both}
 .ex-sabias p[hidden]{display:none}
 .ex-sabias strong{color:#E6BF8B;font-size:1.25em;font-weight:800;margin-right:.15em}
-.ex-sabias-nav{position:absolute;left:22px;bottom:16px;display:flex;gap:8px}
-.ex-sabias-nav button{width:11px;height:11px;padding:0;border:0;border-radius:50%;background:#F0E2CF55;cursor:pointer}
-.ex-sabias-nav button[aria-pressed="true"]{background:#E6BF8B;width:26px;border-radius:6px}
+.ex-sabias-nav{position:absolute;left:10px;bottom:8px;display:flex;gap:0}
+.ex-sabias-nav button{position:relative;width:24px;height:24px;padding:0;border:0;background:none;cursor:pointer}
+.ex-sabias-nav button::before{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;border-radius:50%;background:#F0E2CF55;transform:translate(-50%,-50%);transition:width .25s,background .25s,border-radius .25s}
+.ex-sabias-nav button[aria-pressed="true"]{width:36px}
+.ex-sabias-nav button[aria-pressed="true"]::before{background:#E6BF8B;width:26px;border-radius:6px}
 @keyframes exSabias{from{opacity:0;transform:translateY(8px)}}
 .ex-cita{margin-top:6px}
 .ex-cita>p{margin:0 0 10px;font-size:14px;line-height:1.6;text-align:left;hyphens:manual;overflow-wrap:anywhere}
@@ -357,3 +359,45 @@ html[data-tema="oscuro"] .ex-estrella[aria-pressed="true"]{background:#E6BF8B!im
  .analysis-controls .ex-play-estado{grid-column:1/-1;min-width:0;text-align:center}
  .analysis-controls .ex-play-estado:empty{display:none}
 }
+
+/* ---------- Celulares y pantallas táctiles: zonas de toque de al menos 24 px (WCAG 2.5.8) ---------- */
+@media(pointer:coarse){
+ .rp{padding:6px 0}
+ summary{min-height:28px}
+ .gd-glosario dt a,#hdTabla th a{display:inline-block;min-height:24px;line-height:24px}
+ .hd-fam-nombre{min-height:30px}
+ .hd-punto{min-width:24px;min-height:24px}
+ .zone-concentra-barra>button{min-height:24px}
+ #dots button{min-width:24px;min-height:24px}
+ .info-source-link{display:inline-block;padding:4px 0}
+}
+
+/* ---------- Comparar dos años: las tres cifras caben en una sola fila en celulares ---------- */
+@media(max-width:560px){
+ .ex-periodos-cifras{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .ex-periodos-cifras>div{padding:10px 8px;min-width:0}
+ .ex-periodos-cifras strong{font-size:clamp(14px,4.4vw,19px);white-space:nowrap}
+ .ex-periodos-cifras span{font-size:10.5px}
+ .ex-periodos-cifras small{font-size:11px;line-height:1.35}
+ .ex-periodos-controles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .ex-periodos-controles>span{display:none}
+ .ex-periodos-controles select{min-width:0;width:100%}
+}
+
+/* ---------- Contraste: rótulos dorados sobre fondo claro (WCAG AA, mínimo 4.5:1) ---------- */
+html:not([data-tema="oscuro"]) :is(.analysis-page.blk>.data-eyebrow,.rpubs-eyebrow){color:#7A5518}
+
+/* ---------- Modo oscuro: comparar dos años ---------- */
+html[data-tema="oscuro"] .ex-periodos-controles{background:rgba(240,226,207,.07)}
+html[data-tema="oscuro"] .ex-periodos-barras>li{background:var(--soft);border-color:var(--line)}
+html[data-tema="oscuro"] .ex-periodos-barras>li:hover{box-shadow:0 6px 18px rgba(0,0,0,.35)}
+html[data-tema="oscuro"] .ex-fila-t b,html[data-tema="oscuro"] .ex-periodos-barras em{color:var(--ink)}
+html[data-tema="oscuro"] .ex-pista{background:rgba(240,226,207,.13)}
+html[data-tema="oscuro"] .ex-barra small{color:#E6BF8B}
+html[data-tema="oscuro"] .ex-barra.b small{color:#8FB4D6}
+html[data-tema="oscuro"] .ex-barra.b i{background:linear-gradient(90deg,#4A7BA6,#7FA8CF)}
+html[data-tema="oscuro"] .ex-delta{background:rgba(240,226,207,.16);color:var(--ink)}
+html[data-tema="oscuro"] .ex-delta.sube{background:#5A2A24;color:#FFB9AD}
+html[data-tema="oscuro"] .ex-delta.baja{background:#1F4A38;color:#A6E6C6}
+html[data-tema="oscuro"] .ex-periodos-cifras>div{border-left-color:#E6BF8B}
+html[data-tema="oscuro"] .ex-periodos-cifras>div:last-child{border-left-color:#8FB4D6}
