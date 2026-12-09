@@ -2183,7 +2183,7 @@ const instructores=[
  {id:"instructor",nombre:"Instructor Miguel Olivares",tono:"#a77d68",desc:"Instructor del proyecto."}
 ];
 // fotografías recibidas (copias web de scripts/optimizar_imagenes.py); quien aún no la envía conserva su retrato ilustrado
-const FOTOS_EQUIPO={"carlos-suarez":"m3571ac22","cesar-pedroza":"mf46f2660","daniel-ramirez":"m3b5c0137","david-leal":"ma3737efb","eduardo-pasion":"m145503b9","jorge-barragan":"m245f9b3a","juan-cabarcas":"md0907615","luis-buzon":"m1941a2ac","luis-fontalvo":"m7aaae478","miguel-olivares":"m197ad0d2","neider-penaranda":"mdae26ac5","sebastian-bornacelli":"m0c01c2ca","silvana-fernandez":"mc813a513","jose-manga":"m5d462a4d","jariuna-sudea":"mcd31c36c"};// nombre del archivo sin el nombre de la persona (ver scripts/optimizar_imagenes.py)
+const FOTOS_EQUIPO={"carlos-suarez":"m3571ac22","cesar-pedroza":"mf46f2660","daniel-ramirez":"m3b5c0137","david-leal":"ma3737efb","eduardo-pasion":"m145503b9","jorge-barragan":"m245f9b3a","juan-cabarcas":"md0907615","luis-buzon":"m1941a2ac","luis-fontalvo":"m7aaae478","miguel-olivares":"m197ad0d2","neider-penaranda":"mdae26ac5","sebastian-bornacelli":"m0c01c2ca","silvana-fernandez":"mc813a513","jose-manga":"m5d462a4d","jariuna-sudea":"mcd31c36c","kenn-narvaez":"m7c0249ee"};// nombre del archivo sin el nombre de la persona (ver scripts/optimizar_imagenes.py)
 const archivoFoto=nombre=>sinTildes(nombre).toLowerCase().replace(/^instructor /,"").split(/\s+/).join("-");
 // contacto de cada integrante: {tel:"300 000 0000",correo:"nombre@correo.com"}; quien no aparece muestra «Pendiente»
 const CONTACTOS_EQUIPO={
