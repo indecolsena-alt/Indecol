@@ -18,3 +18,6 @@ venv/
 chat/.env
 .env
 .env.local
+
+# fotos originales del grupo: solo local; la pagina usa las copias de assets/images/web/equipo
+/assets/images/fotos del grupo/
