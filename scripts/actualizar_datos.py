@@ -5,8 +5,7 @@ Run from the project root:
 
 Every *.xlsx in the folder is one crime exported from the SIEDCO portal. The
 years present in those workbooks are removed from DataBase/Hecho_Final.csv
-and DataBase/Delitos_final_original.csv and the converted rows take their
-place. The rest of the file is copied byte by byte. Afterwards run
+and the converted rows take their place. The rest of the file is copied byte by byte. Afterwards run
 scripts/corregir_datos.py (it fixes places) and then the other generators.
 
 Needs openpyxl (pip install openpyxl).
@@ -26,7 +25,6 @@ import openpyxl
 
 from generar_catalogo import SOURCE
 
-ORIGINAL = SOURCE.with_name("Delitos_final_original.csv")
 DAYS = {"lun.": "LUNES", "mar.": "MARTES", "mié.": "MIERCOLES", "jue.": "JUEVES",
         "vie.": "VIERNES", "sáb.": "SABADO", "dom.": "DOMINGO"}
 MONTHS = {"ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO",
@@ -152,11 +150,8 @@ def main() -> None:
     rows = read_workbooks(folder)
     years = {r["year"] for r in rows}
     print(f"{len(rows):,} filas de {len({r['file'] for r in rows})} archivos; años {sorted(years)}")
-    for target in (SOURCE, ORIGINAL):
-        if not target.exists():
-            continue
-        removed, added = replace_years(target, years, rows)
-        print(f"{target.name}: quitó {dict(removed)}; agregó {dict(added)}")
+    removed, added = replace_years(SOURCE, years, rows)
+    print(f"{SOURCE.name}: quitó {dict(removed)}; agregó {dict(added)}")
 
 
 if __name__ == "__main__":

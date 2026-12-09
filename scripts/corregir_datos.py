@@ -7,8 +7,7 @@ Only codigo_dane, departamento and region are touched:
     1. two municipalities written with the DANE code of another one
     2. a department (and region) that is missing or contradicts the DANE code
 
-The first run keeps the untouched file as DataBase/Delitos_final_original.csv.
-Running it again on a fixed file changes nothing.
+The file is fixed in place (no backup copy is kept). Running it again on a fixed file changes nothing.
 """
 
 from __future__ import annotations
@@ -22,7 +21,6 @@ from collections import Counter
 from generar_catalogo import DEPARTMENT_NAMES, DEPARTMENT_REGION_BY_CODE, SOURCE
 from generar_descargas import source_department
 
-BACKUP = SOURCE.with_name("Delitos_final_original.csv")
 TEMPORARY = SOURCE.with_suffix(".tmp")
 # (code written in the source, municipality) -> official DANE code of that municipality
 WRONG_CODES = {
@@ -74,14 +72,10 @@ def main() -> None:
         TEMPORARY.unlink()
         print(f"{SOURCE.name}: no hay nada que corregir.")
         return
-    if BACKUP.exists():
-        os.replace(TEMPORARY, SOURCE)
-    else:
-        os.replace(SOURCE, BACKUP)
-        os.replace(TEMPORARY, SOURCE)
+    os.replace(TEMPORARY, SOURCE)
     for (municipality, before, after), rows in changes.most_common():
         print(f"{rows:>6,}  {municipality}: {' / '.join(before)} -> {' / '.join(after)}")
-    print(f"{SOURCE.name}: {changed_rows:,} filas corregidas. Original: {BACKUP.name}")
+    print(f"{SOURCE.name}: {changed_rows:,} filas corregidas.")
 
 
 if __name__ == "__main__":
