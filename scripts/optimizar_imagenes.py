@@ -26,7 +26,7 @@ TEAM_SIZE = 360  # cards are up to 190 px wide: sharp on 2x displays
 FACE_HEIGHT = {
     "Carlos Suarez": 0.35, "Daniel Ramirez": 0.40, "Luis Fontalvo": 0.33, "Neider Peñaranda": 0.31, "Cesar Pedroza": 0.27, "David Leal": 0.33, "Eduardo Pasion": 0.38,
     "Instructor Miguel Olivares": 0.49, "Jorge Barragan": 0.35, "Juan Cabarcas": 0.31,
-    "Luis Buzon": 0.30, "Sebastian Bornacelli": 0.36,
+    "Luis Buzon": 0.30, "Sebastian Bornacelli": 0.36, "Silvana Fernandez": 0.38, "Jose Manga": 0.41,
 }
 
 
@@ -56,7 +56,7 @@ def main() -> None:
         after += save(image, OUTPUT / "delitos" / f"{path.stem}.webp", 74)
         thumbnail = ImageOps.fit(image, (THUMBNAIL, THUMBNAIL), Image.LANCZOS)
         after += save(thumbnail, OUTPUT / "miniaturas" / f"{path.stem}.webp", 72)
-    for path in sorted(TEAM.glob("*.jp*g")):
+    for path in sorted(TEAM.glob("*.[jp][pn]*g")):
         before += path.stat().st_size
         after += save(team_photo(path), OUTPUT / "equipo" / f"{anonymous(file_name(path.stem))}.webp", 80)
     print(f"Originales: {before / 1e6:.1f} MB · copias web: {after / 1e6:.1f} MB")
