@@ -240,9 +240,9 @@ html[data-tema="oscuro"] .hd-indice a{color:var(--ink)!important}
 html[data-tema="oscuro"] .zone-mapa-lienzo{background:#0F2234!important}
 html[data-tema="oscuro"] :is(.hd-indice,.jv-grupo,.jv-rutas) button{color:var(--ink)!important}
 html[data-tema="oscuro"] nav img{background:#F0E2CF;border-radius:50%;padding:3px}
-/* lectura cómoda en pantallas pequeñas: sin texto justificado (evita huecos grandes entre palabras) */
+/* pantallas pequeñas: el texto sigue justificado; js/silabas.js ya marca los cortes por sílabas para evitar huecos grandes */
 @media (max-width:700px){
- .pg :is(p,li,small,.dw-sub,.dw-nota,.dwi-intro,.dwi-pie,.dwz-nota),.blk>p,.hero p{text-align:left!important}
+ .pg :is(p,li,small,.dw-sub,.dw-nota,.dwi-intro,.dwi-pie,.dwz-nota),.blk>p,.hero p{text-align:justify;hyphens:manual}
  .ex-dock{opacity:.94;transform:scale(.88);transform-origin:left bottom}
 }
 /* ---- Historia delictiva ---- */
@@ -401,3 +401,23 @@ html[data-tema="oscuro"] .ex-delta.sube{background:#5A2A24;color:#FFB9AD}
 html[data-tema="oscuro"] .ex-delta.baja{background:#1F4A38;color:#A6E6C6}
 html[data-tema="oscuro"] .ex-periodos-cifras>div{border-left-color:#E6BF8B}
 html[data-tema="oscuro"] .ex-periodos-cifras>div:last-child{border-left-color:#8FB4D6}
+
+/* ====================== mejoras visuales ====================== */
+/* Jóvenes · riesgos: línea dorada arriba, sombra suave y "qué hacer" alineado abajo en todas las tarjetas */
+#jvRiesgos .jv-riesgos li{grid-template-rows:auto 1fr auto;align-content:stretch;border-top:4px solid var(--oro);box-shadow:0 6px 18px #203D5612;transition:transform .25s ease,box-shadow .25s ease}
+#jvRiesgos .jv-riesgos li::before{font-size:34px}
+@media(hover:hover){#jvRiesgos .jv-riesgos li:hover{transform:translateY(-3px);box-shadow:0 14px 28px #203D5622}}
+/* Grupo de trabajo: foto con sombra suave (igual altura que el retrato ilustrado) */
+.team-foto{box-shadow:0 8px 18px #203D5626;border-radius:20px}
+.team-foto img{border-radius:20px}
+.eqb h3{letter-spacing:-.01em}
+.eqb .d{opacity:.85}
+html[data-tema="oscuro"] .team-foto{box-shadow:0 8px 18px #0007}
+html[data-tema="oscuro"] #jvRiesgos .jv-riesgos li{box-shadow:0 6px 18px #0005}
+/* celulares: menos espacio vertical entre secciones y tarjetas más compactas */
+@media(max-width:560px){
+ .blk{padding-top:46px}
+ #jvRiesgos .jv-riesgos li{padding:16px}
+ .team-foto{box-shadow:0 5px 12px #203D5622}
+}
+@media(prefers-reduced-motion:reduce){#jvRiesgos .jv-riesgos li{transition:none}}
