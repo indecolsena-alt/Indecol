@@ -2183,7 +2183,7 @@ const instructores=[
  {id:"instructor",nombre:"Instructor Miguel Olivares",tono:"#a77d68",desc:"Instructor del proyecto."}
 ];
 // fotografías recibidas (copias web de scripts/optimizar_imagenes.py); quien aún no la envía conserva su retrato ilustrado
-const FOTOS_EQUIPO=new Set(["carlos-suarez","cesar-pedroza","daniel-ramirez","david-leal","eduardo-pasion","jorge-barragan","juan-cabarcas","luis-buzon","luis-fontalvo","miguel-olivares","neider-penaranda","sebastian-bornacelli"]);
+const FOTOS_EQUIPO={"carlos-suarez":"m3571ac22","cesar-pedroza":"mf46f2660","daniel-ramirez":"m3b5c0137","david-leal":"ma3737efb","eduardo-pasion":"m145503b9","jorge-barragan":"m245f9b3a","juan-cabarcas":"md0907615","luis-buzon":"m1941a2ac","luis-fontalvo":"m7aaae478","miguel-olivares":"m197ad0d2","neider-penaranda":"mdae26ac5","sebastian-bornacelli":"m0c01c2ca"};// nombre del archivo sin el nombre de la persona (ver scripts/optimizar_imagenes.py)
 const archivoFoto=nombre=>sinTildes(nombre).toLowerCase().replace(/^instructor /,"").split(/\s+/).join("-");
 // contacto de cada integrante: {tel:"300 000 0000",correo:"nombre@correo.com"}; quien no aparece muestra «Pendiente»
 const CONTACTOS_EQUIPO={
@@ -2234,11 +2234,11 @@ const retratoIlustrado=e=>{
 };
 // la tarjeta se voltea al hacer clic (o Enter/Espacio) y muestra el teléfono y el correo
 const tarjetaEquipo=e=>{
- const archivo=archivoFoto(e.nombre),foto=FOTOS_EQUIPO.has(archivo);
+ const archivo=archivoFoto(e.nombre),foto=Object.hasOwn(FOTOS_EQUIPO,archivo);
  const contacto=CONTACTOS_EQUIPO[e.nombre]||{};
  const nombre=htmlSeguro(e.nombre);
  const indice="";
- const imagen=foto?`<figure class="team-portrait team-foto"><img src="assets/images/web/equipo/${archivo}.webp" alt="Fotografía de ${htmlSeguro(e.nombre.replace(/^Instructor /,""))}" width="360" height="360" loading="lazy" decoding="async"></figure>`:retratoIlustrado(e);
+ const imagen=foto?`<figure class="team-portrait team-foto"><img src="assets/images/web/equipo/${FOTOS_EQUIPO[archivo]}.webp" draggable="false" oncontextmenu="return false" alt="Fotografía de ${htmlSeguro(e.nombre.replace(/^Instructor /,""))}" width="360" height="360" loading="lazy" decoding="async"></figure>`:retratoIlustrado(e);
  return`<article class="eqb ${e.id}${foto?" con-foto":""}" tabindex="0" aria-label="${nombre}. ${htmlSeguro(e.desc)}.${foto?"":" Retrato ilustrado provisional."} Pulsa para ver su contacto.">
  <div class="eqb-frente">${imagen}${indice}<h3>${nombre}</h3><p class="d">${htmlSeguro(e.desc)}</p></div>
  <div class="eqb-dorso" aria-hidden="true">

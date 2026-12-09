@@ -8,6 +8,7 @@ The originals are kept as the source; the page only downloads the copies.
 
 from __future__ import annotations
 
+import hashlib
 import unicodedata
 from pathlib import Path
 
@@ -57,7 +58,7 @@ def main() -> None:
         after += save(thumbnail, OUTPUT / "miniaturas" / f"{path.stem}.webp", 72)
     for path in sorted(TEAM.glob("*.jp*g")):
         before += path.stat().st_size
-        after += save(team_photo(path), OUTPUT / "equipo" / f"{file_name(path.stem)}.webp", 80)
+        after += save(team_photo(path), OUTPUT / "equipo" / f"{anonymous(file_name(path.stem))}.webp", 80)
     print(f"Originales: {before / 1e6:.1f} MB · copias web: {after / 1e6:.1f} MB")
 
 
@@ -65,6 +66,11 @@ def file_name(name: str) -> str:
     """«Instructor Miguel Olivares» -> «miguel-olivares»: the same rule the page uses."""
     name = unicodedata.normalize("NFD", name).encode("ascii", "ignore").decode().lower().replace("instructor ", "")
     return "-".join(name.split())
+
+
+def anonymous(slug: str) -> str:
+    """File name without the person's name; the same table lives in FOTOS_EQUIPO (js/app.js)."""
+    return "m" + hashlib.sha1(("indecol-" + slug).encode()).hexdigest()[:8]
 
 
 def team_photo(path: Path) -> Image.Image:

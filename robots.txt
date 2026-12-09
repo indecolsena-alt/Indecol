@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /assets/images/web/equipo/
+Disallow: /assets/images/fotos%20del%20grupo/
