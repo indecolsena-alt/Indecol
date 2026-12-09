@@ -2164,7 +2164,7 @@ const personas=(desc,lista,id="member")=>lista.map(([nombre,peinado])=>({id,nomb
 const integrantes=[
  ...personas("Líder del equipo",[["David Guzman"],["David Leal"]],"leader"),
  ...personas("Equipo Frontend",[["Silvana Fernandez","largo"],["Jariuna Sudea","recogido"],["Kevin Rodriguez"],["Juan Cabarcas"],["Daniel Ramirez"],["Carlos Suarez"]]),
- ...personas("Equipo Backend",[["Jaider Romero"],["Neider Peñaranda"],["Francisco Ayala"],["Reinaldo Suarez"],["Luis Buzon"],["Luis Fontalvo"],["Sebastian Bornacelli"],["Jose Manga"],["Juan Sandoval"],["Cesar Pedroza"],["Eduardo Pasion"],["Kenn Narvaez"],["Jorge Barragan"],["Hector Astudillo"]])
+ ...personas("Equipo Backend",[["Jaider Romero"],["Neider Peñaranda"],["Francisco Ayala"],["Reinaldo Suarez"],["Luis Buzon"],["Luis Fontalvo"],["Sebastian Bornacelli"],["Jose Manga"],["Juan Sandoval"],["Cesar Pedroza"],["Eduardo Pasion"],["Kenn Narvaez"],["Jorge Barragan"]])
 ].map((persona,index)=>({...persona,numero:String(index+1).padStart(2,"0"),tono:RETRATO_PALETAS[index%RETRATO_PALETAS.length]}));
 // pelo detrás y delante de la cara, color de la ropa y detalles de cada retrato
 const detallesMujer=color=>`<path d="M59 70q7-5 14 0M87 70q7-5 14 0" fill="none" stroke="#302b2a" stroke-width="2.4" stroke-linecap="round"/><circle cx="42" cy="93" r="4" fill="${color}"/><circle cx="118" cy="93" r="4" fill="${color}"/>`;

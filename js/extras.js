@@ -244,7 +244,7 @@
      <div class="ex-cambio ${cambio>5?"sube":cambio<-5?"baja":""}"><span>Cambio</span><strong>${cambio===null?"—":`${flecha} ${cambio>0?"+":""}${cambio.toLocaleString("es-CO",{maximumFractionDigits:1})}%`}</strong><small>de ${a} a ${b}</small></div>
      <div><span>${b}</span><strong>${f(totB)}</strong><small>casos</small></div>
     </div>
-    <ul class="ex-periodos-barras">${top.map(c=>`<li><b>${seguro(c.nombre)}</b><div><i style="width:${c.a/mayor*100}%" title="${a}: ${f(c.a)}"></i><em>${f(c.a)}</em></div><div class="b"><i style="width:${c.b/mayor*100}%" title="${b}: ${f(c.b)}"></i><em>${f(c.b)}</em></div></li>`).join("")}</ul>
+    <ul class="ex-periodos-barras">${top.map(c=>{const d=c.a?(c.b-c.a)/c.a*100:null;const dt=d===null?"":`<span class="ex-delta ${d>5?"sube":d<-5?"baja":""}" title="Cambio de ${a} a ${b}">${d>0?"▲ +":d<0?"▼ ":"● "}${d.toLocaleString("es-CO",{maximumFractionDigits:1})}%</span>`;return`<li><div class="ex-fila-t"><b>${seguro(c.nombre)}</b>${dt}</div><div class="ex-barra"><small>${a}</small><span class="ex-pista"><i style="width:${c.a/mayor*100}%" title="${a}: ${f(c.a)}"></i></span><em>${f(c.a)}</em></div><div class="ex-barra b"><small>${b}</small><span class="ex-pista"><i style="width:${c.b/mayor*100}%" title="${b}: ${f(c.b)}"></i></span><em>${f(c.b)}</em></div></li>`}).join("")}</ul>
     <p class="ex-leyenda"><span class="a"></span>${a} <span class="b"></span>${b}. Se muestran los seis delitos con más casos entre los dos años.${parcial.length?` ${parcial.join(" y ")} ${parcial.length>1?"son años parciales":"es un año parcial"}: tiene menos meses y la comparación no es justa.`:""}</p>`;
   };
   const f=n=>typeof fmtData==="function"?fmtData(n):Number(n).toLocaleString("es-CO");
@@ -418,7 +418,6 @@
     <div><dt>Fuente de los datos</dt><dd>SIEDCO · Policía Nacional de Colombia · ${CATALOGO.years[0]}–${CATALOGO.years.at(-1)} · ${f(CATALOGO.totalRecords)} registros</dd></div>
     <div><dt>Otras fuentes</dt><dd>Proyecciones de población y Marco Geoestadístico Nacional del DANE</dd></div>
     <div><dt>Código</dt><dd><a href="https://github.com/indecolsena-alt/Indecol" target="_blank" rel="noopener noreferrer">github.com/indecolsena-alt/Indecol ↗</a></dd></div>
-    <div><dt>Contacto</dt><dd>Escribe a cualquier integrante con los datos de contacto de su tarjeta, o a los instructores del proyecto.</dd></div>
    </dl></section>`);
  });
 

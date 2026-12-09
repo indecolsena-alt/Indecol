@@ -88,22 +88,33 @@
 /* ---------- Análisis: comparar dos años y reproducir ---------- */
 .ex-periodos-controles{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:12px 0 6px}
 .ex-periodos-controles label{display:grid;gap:4px;font-size:13px;font-weight:600}
-.ex-periodos-controles select{min-width:150px}
+.ex-periodos-controles{padding:12px 14px;border-radius:14px;background:#F4E9D9}
+.ex-periodos-controles select{min-width:150px;padding:8px 10px;border:1.5px solid #203D56;border-radius:10px;background:#fff;color:#0f2234;font:600 14px Poppins,system-ui,sans-serif;cursor:pointer}
+.ex-periodos-controles select:focus-visible{outline:3px solid #E6BF8B;outline-offset:2px}
 .ex-periodos-controles>span{padding-bottom:12px;color:#5b6470;font-size:13px}
 .ex-periodos-area{margin:6px 0;font-weight:700;color:#9C7230}
 .ex-periodos-cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 14px}
-.ex-periodos-cifras>div{padding:12px 14px;border-radius:14px;background:#F4E9D9;border-left:4px solid #9C7230}
+.ex-periodos-cifras>div{padding:14px 16px;border-radius:14px;background:#F4E9D9;border-left:4px solid #9C7230;box-shadow:0 2px 8px rgba(15,34,52,.06)}
+.ex-periodos-cifras>div:last-child{border-left-color:#203D56}
 .ex-periodos-cifras span{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5b6470}
-.ex-periodos-cifras strong{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.ex-periodos-cifras strong{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .ex-periodos-cifras small{color:#5b6470}
 .ex-cambio.sube{border-left-color:#B3402F!important}.ex-cambio.sube strong{color:#B3402F}
 .ex-cambio.baja{border-left-color:#2F7D5B!important}.ex-cambio.baja strong{color:#2F7D5B}
-.ex-periodos-barras{list-style:none;padding:0;margin:0;display:grid;gap:14px}
-.ex-periodos-barras b{display:block;margin-bottom:4px;font-size:13.5px}
-.ex-periodos-barras div{display:flex;align-items:center;gap:8px;margin:2px 0}
-.ex-periodos-barras i{display:block;height:11px;min-width:2px;border-radius:6px;background:#9C7230;transition:width .5s ease}
-.ex-periodos-barras .b i{background:#203D56}
-.ex-periodos-barras em{font-style:normal;font-size:12.5px;font-variant-numeric:tabular-nums;color:#3b4752}
+.ex-periodos-barras{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.ex-periodos-barras>li{padding:12px 14px 10px;border-radius:14px;background:#fff;border:1px solid rgba(15,34,52,.1);transition:box-shadow .2s,transform .2s}
+.ex-periodos-barras>li:hover{box-shadow:0 6px 18px rgba(15,34,52,.1);transform:translateY(-1px)}
+.ex-fila-t{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.ex-fila-t b{font-size:14px}
+.ex-delta{flex:none;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#ece6dc;color:#3b4752;font-variant-numeric:tabular-nums}
+.ex-delta.sube{background:#f6dcd6;color:#9a3224}.ex-delta.baja{background:#d6ecdf;color:#1f6a49}
+.ex-barra{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:8px;margin:3px 0}
+.ex-barra small{font-size:11.5px;font-weight:700;color:#9C7230;font-variant-numeric:tabular-nums}
+.ex-barra.b small{color:#203D56}
+.ex-pista{display:block;height:12px;border-radius:7px;background:#f1e8da;overflow:hidden}
+.ex-periodos-barras i{display:block;height:100%;min-width:3px;border-radius:7px;background:linear-gradient(90deg,#b98a3e,#9C7230);transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.ex-barra.b i{background:linear-gradient(90deg,#2d5675,#203D56)}
+.ex-periodos-barras em{font-style:normal;font-size:12.5px;font-weight:600;min-width:62px;text-align:right;font-variant-numeric:tabular-nums;color:#2b3641}
 .ex-leyenda{margin-top:12px;font-size:13px;color:#3b4752;text-align:left;hyphens:manual}
 .ex-leyenda span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px;background:#9C7230}
 .ex-leyenda span.b{background:#203D56}

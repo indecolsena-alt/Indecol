@@ -57,3 +57,7 @@ Ver `docs/prueba-de-uso.md` (tareas y encuesta).
 ## Guion de demostración
 
 Ver `docs/guion-demostracion.md`.
+
+## Informes y documentación
+
+Los PDF e informes del proyecto están en `docs/informes/`.
