@@ -2201,7 +2201,7 @@ const instructores=[
  {id:"instructor",nombre:"Instructor Miguel Olivares",tono:"#a77d68",desc:"Instructor del proyecto."}
 ];
 // fotografías recibidas (copias web de scripts/optimizar_imagenes.py); quien aún no la envía conserva su retrato ilustrado
-const FOTOS_EQUIPO={"carlos-suarez":"m3571ac22","cesar-pedroza":"mf46f2660","daniel-ramirez":"m3b5c0137","david-leal":"ma3737efb","eduardo-pasion":"m145503b9","jorge-barragan":"m245f9b3a","juan-cabarcas":"md0907615","luis-buzon":"m1941a2ac","luis-fontalvo":"m7aaae478","miguel-olivares":"m197ad0d2","neider-penaranda":"mdae26ac5","sebastian-bornacelli":"m0c01c2ca","silvana-fernandez":"mc813a513","jose-manga":"m5d462a4d","jariuna-sudea":"mcd31c36c","kenn-narvaez":"m7c0249ee"};// nombre del archivo sin el nombre de la persona (ver scripts/optimizar_imagenes.py)
+const FOTOS_EQUIPO={"carlos-suarez":"m3571ac22","cesar-pedroza":"mf46f2660","daniel-ramirez":"m3b5c0137","david-leal":"ma3737efb","eduardo-pasion":"m145503b9","jorge-barragan":"m245f9b3a","juan-cabarcas":"md0907615","luis-buzon":"m1941a2ac","luis-fontalvo":"m7aaae478","miguel-olivares":"m197ad0d2","neider-penaranda":"mdae26ac5","sebastian-bornacelli":"m0c01c2ca","silvana-fernandez":"mc813a513","jose-manga":"m5d462a4d","jariuna-sudea":"mcd31c36c","juan-sandoval":"m91f2bf9c","kenn-narvaez":"m7c0249ee"};// nombre del archivo sin el nombre de la persona (ver scripts/optimizar_imagenes.py)
 const archivoFoto=nombre=>sinTildes(nombre).toLowerCase().replace(/^instructor /,"").split(/\s+/).join("-");
 // contacto de cada integrante: {tel:"300 000 0000",correo:"nombre@correo.com"}; quien no aparece muestra «Pendiente»
 const CONTACTOS_EQUIPO={
@@ -2226,7 +2226,8 @@ const CONTACTOS_EQUIPO={
  "Juan Sandoval":{tel:"301 209 2322",correo:"davidcaballero3322@gmail.com"},
  "Cesar Pedroza":{tel:"300 235 4737",correo:"cesarpedroza778@gmail.com"},
  "Eduardo Pasion":{tel:"304 680 4687",correo:"eduardopasion20@gmail.com"},
- "Jorge Barragan":{tel:"301 824 9357",correo:"jorgesantiagobg28@gmail.com"}
+ "Jorge Barragan":{tel:"301 824 9357",correo:"jorgesantiagobg28@gmail.com"},
+ "Kenn Narvaez":{tel:"324 853 4066",correo:"cityzen2406@gmail.com"}
 };
 const enlaceContacto=(tipo,valor)=>{
  if(!valor)return'<span class="eqb-pendiente">Pendiente</span>';
@@ -2339,10 +2340,9 @@ function cargarInforme({url,frameId,placeholderId,actionsId,title,fullscreenId})
  const frame=document.getElementById(frameId),placeholder=document.getElementById(placeholderId),actions=document.getElementById(actionsId);
  const loading=document.createElement("div");loading.className="dbl";loading.textContent="Cargando informe…";
  const iframe=document.createElement("iframe");iframe.title=title;iframe.src=url;
- iframe.setAttribute("loading","lazy");
  iframe.setAttribute("allowfullscreen","true");iframe.setAttribute("frameborder","0");iframe.setAttribute("referrerpolicy","no-referrer-when-downgrade");
  const loadingTimer=setTimeout(()=>{
-  if(loading.isConnected)loading.textContent="El informe no cargó aquí. Usa «Abrir en otra pestaña».";
+  if(loading.isConnected){loading.textContent="Si el informe no aparece, usa «Abrir en otra pestaña».";loading.classList.add("dbl-aviso")}
  },5000);
  iframe.addEventListener("load",()=>{clearTimeout(loadingTimer);loading.remove()},{once:true});
  placeholder.remove();frame.append(iframe,loading);

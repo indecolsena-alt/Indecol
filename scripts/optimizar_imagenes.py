@@ -26,7 +26,7 @@ TEAM_SIZE = 360  # cards are up to 190 px wide: sharp on 2x displays
 FACE_HEIGHT = {
     "Carlos Suarez": 0.35, "Daniel Ramirez": 0.40, "Luis Fontalvo": 0.33, "Neider Peñaranda": 0.31, "Cesar Pedroza": 0.27, "David Leal": 0.33, "Eduardo Pasion": 0.38,
     "Instructor Miguel Olivares": 0.49, "Jorge Barragan": 0.35, "Juan Cabarcas": 0.31,
-    "Luis Buzon": 0.30, "Sebastian Bornacelli": 0.36, "Silvana Fernandez": 0.38, "Jose Manga": 0.41, "Jariuna Sudea": 0.41, "Kenn Narvaez": 0.39,
+    "Luis Buzon": 0.30, "Sebastian Bornacelli": 0.36, "Silvana Fernandez": 0.38, "Jose Manga": 0.41, "Jariuna Sudea": 0.41, "Kenn Narvaez": 0.39, "Juan Sandoval": 0.34,
 }
 
 
