@@ -2135,6 +2135,25 @@ if(rpubsCases)rpubsCases.textContent=fmtData(CATALOGO.totalCases);
   [porcentaje(casos(categoria),CATALOGO.totalCases),"Categoría",`${categoria.name} es la categoría con más casos: ${fmtData(casos(categoria))}.`]
  ].map(([cifra,tema,texto])=>`<article><span>${tema}</span><strong>${cifra}</strong><p>${htmlSeguro(texto)}</p></article>`).join("");
 })();
+(function graficosInforme(){
+ const destino=document.getElementById("rpubsGraficos");
+ if(!destino)return;
+ const anios=[...totalAnual].sort((a,b)=>a[0]-b[0]);
+ const deptos=[...departmentTotals].sort((a,b)=>b[1]-a[1]).slice(0,5)
+  .map(([clave,n])=>[mapaDepartamentos.departments.find(item=>item.key===clave)?.name||clave,n]);
+ const categorias=[...CATEGORIAS].sort((a,b)=>casos(b)-casos(a)).slice(0,5).map(c=>[c.name,casos(c)]);
+ const maxAnio=Math.max(...anios.filter(([y])=>periodosCompletos.has(y)).map(([,n])=>n));
+ const tope=Math.max(...anios.map(([,n])=>n));
+ const corto=n=>n>=1e6?`${(n/1e6).toLocaleString("es-CO",{maximumFractionDigits:2})} M`:`${Math.round(n/1e3).toLocaleString("es-CO")} mil`;
+ const columnas=anios.map(([y,n])=>{
+  const completo=periodosCompletos.has(y);
+  return `<li class="${!completo?"parcial":n===maxAnio?"max":""}" title="${y}: ${fmtData(n)} casos${completo?"":" (año incompleto)"}"><b style="margin-bottom:${Math.round(n/tope*154)+6}px">${corto(n)}</b><i style="--v:${(n/tope).toFixed(4)}"></i><span>${y}${completo?"":"*"}</span></li>`;
+ }).join("");
+ const barras=lista=>lista.map(([nombre,n],k)=>`<li class="${k?"":"max"}" title="${htmlSeguro(nombre)}: ${fmtData(n)} casos"><span>${htmlSeguro(nombre)}</span><b>${fmtData(n)}</b><i style="--v:${(n/lista[0][1]).toFixed(4)}"></i></li>`).join("");
+ destino.innerHTML=`<figure class="rgraf-panel rgraf-ancho"><figcaption>Casos por año</figcaption><ol class="rgraf-columnas">${columnas}</ol>${anios.some(([y])=>!periodosCompletos.has(y))?"<small>* Año incompleto: no se compara con los demás.</small>":""}</figure>
+  <figure class="rgraf-panel"><figcaption>Departamentos con más casos</figcaption><ol class="rgraf-barras">${barras(deptos)}</ol></figure>
+  <figure class="rgraf-panel"><figcaption>Categorías con más casos</figcaption><ol class="rgraf-barras">${barras(categorias)}</ol></figure>`;
+})();
 const periodoPortada=document.getElementById("heroPeriod");
 if(periodoPortada)periodoPortada.textContent=CATALOGO.years.length
  ?`${CATALOGO.years[0]}–${CATALOGO.years.at(-1)}`:"Periodo no disponible";

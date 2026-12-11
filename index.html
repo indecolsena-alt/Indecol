@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800;900&family=Instrument+Serif:ital@0;1&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800;900&family=Instrument+Serif:ital@0;1&display=swap"></noscript>
-<link rel="stylesheet" href="css/styles.css?v=20261210a">
+<link rel="stylesheet" href="css/styles.css?v=20261210b">
 <link rel="stylesheet" href="css/paginas.css?v=20261205q">
 <link rel="stylesheet" href="css/dashboard.css?v=20261205q">
 <link rel="stylesheet" href="css/extras.css?v=20261209j">
@@ -634,23 +634,23 @@ try {
         <span class="rpubs-eyebrow">Publicación de RPubs · R</span>
         <h3>Consulta el informe completo</h3>
         <p>Revisa la metodología, las tablas y las visualizaciones del análisis publicado.</p>
-        <div class="rpubs-acciones">
-          <a class="rpubs-link" href="https://rpubs.com/Junior220208/INDECOL" target="_blank" rel="noopener noreferrer">Abrir el Informe R <span aria-hidden="true">↗</span></a>
-          <figure class="rpubs-qr">
-            <img src="assets/images/qr-informe-r.svg" width="148" height="148" alt="Código QR para abrir el Informe R en el celular">
-            <figcaption>Escanéalo con la cámara de tu celular</figcaption>
-          </figure>
-        </div>
+        <dl class="rpubs-datos" aria-label="Cobertura del informe">
+          <div><dt>Periodo</dt><dd>2020–2026</dd></div>
+          <div><dt>Casos SIEDCO</dt><dd id="rpubsCases">Calculando…</dd></div>
+        </dl>
+        <a class="rpubs-link" href="https://rpubs.com/Junior220208/INDECOL" target="_blank" rel="noopener noreferrer">Abrir el Informe R <span aria-hidden="true">↗</span></a>
+        <small class="rpubs-nota">Las cifras de esta página usan datos de Indecol hasta noviembre de 2026 (mes incompleto).</small>
       </div>
-      <div class="rpubs-summary" aria-label="Cobertura del informe">
-        <span>Periodo</span><strong>2020–2026</strong>
-        <span>Casos SIEDCO</span><strong id="rpubsCases">Calculando…</strong>
-        <small>Cifras de este cuadro y de los hallazgos: datos de Indecol hasta noviembre de 2026 (mes incompleto)</small>
-      </div>
+      <figure class="rpubs-qr">
+        <img src="assets/images/qr-informe-r.svg" width="180" height="180" alt="Código QR para abrir el Informe R en el celular">
+        <figcaption><strong>Léelo en tu celular</strong>Apunta la cámara al código</figcaption>
+      </figure>
     </div>
     <p class="data-note">RPubs no permite incrustar esta publicación en la página; usa el botón para abrirla en una pestaña nueva.</p>
     <h3 class="hallazgos-titulo">Hallazgos clave de la base de datos</h3>
     <div class="hallazgos" id="rpubsHallazgos"></div>
+    <h3 class="hallazgos-titulo">El informe en gráficos</h3>
+    <div class="rgraf" id="rpubsGraficos"></div>
   </div>
 </section>
 
@@ -932,7 +932,7 @@ try {
 <script defer src="assets/data/jovenes.js?v=20261205q"></script>
 <script defer src="js/guia.js?v=20261205q"></script>
 <script defer src="js/jovenes.js?v=20261205q"></script>
-<script defer src="js/app.js?v=20261209n"></script>
+<script defer src="js/app.js?v=20261210b"></script>
 <script defer src="js/dashboard.js?v=20261205q"></script>
 <script defer src="js/dashboard-paginas.js?v=20261205q"></script>
 <script defer src="js/silabas.js?v=20261205q"></script>
