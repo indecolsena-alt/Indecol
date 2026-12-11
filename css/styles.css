@@ -439,6 +439,7 @@ nav .links a#mbtn::after{content:none}
 .rpubs-qr figcaption strong{display:block;color:#203D56;font-size:14px}
 .rgraf{--barra:#8095A8;--barra-max:#203D56;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 html[data-tema="oscuro"] .rgraf{--barra:#6F879E;--barra-max:#E6BF8B}
+html[data-tema="oscuro"] .rgraf .rgraf-panel figcaption{color:#F0E2CF}
 .rgraf-panel{min-width:0;margin:0;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--soft)}
 .rgraf-ancho{grid-column:1/-1}
 .rgraf-panel figcaption{margin-bottom:16px;color:var(--azul);font-size:16px;font-weight:800}
