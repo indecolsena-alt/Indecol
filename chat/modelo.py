@@ -27,7 +27,7 @@ API_KEY = os.environ.get("LLM_API_KEY", "").strip()
 # El slug ":free" de gpt-oss-120b ya no existe en OpenRouter (responde 404:
 # "This model is unavailable for free"). El proveedor indica este slug.
 MODELO = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
-TIMEOUT_S = int(os.environ.get("LLM_TIMEOUT", "60"))
+TIMEOUT_S = int(os.environ.get("LLM_TIMEOUT", "20"))
 MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "1200"))
 # Esfuerzo de razonamiento (minimal, low, medium, high). Solo se envia si
 # esta definido: en Gemini cuenta para los tokens de respuesta y conviene
@@ -207,9 +207,8 @@ def _llamar_una_vez(
             f"No se pudo contactar al proveedor ({BASE_URL}): {exc.reason}"
         ) from exc
     except TimeoutError as exc:
-        raise ErrorModelo(
-            f"El proveedor no respondio en {TIMEOUT_S} s."
-        ) from exc
+        # Un modelo que no contesta a tiempo cuenta como saturado: se prueba otro.
+        raise _Ocupado(503) from exc
 
     try:
         texto = cuerpo["choices"][0]["message"]["content"]
