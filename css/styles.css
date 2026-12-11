@@ -428,6 +428,10 @@ nav .links a#mbtn::after{content:none}
 .rpubs-link{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:30px;background:var(--azul);color:var(--crema);font-size:14px;font-weight:700;text-decoration:none;transition:transform .2s,background .2s}
 .rpubs-link:hover{transform:translateY(-2px);background:var(--bl)}
 .rpubs-link:focus-visible{outline:3px solid var(--oro-d);outline-offset:4px}
+.rpubs-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:20px 28px}
+.rpubs-qr{display:grid;justify-items:center;gap:8px;margin:0}
+.rpubs-qr img{display:block;width:148px;height:148px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.rpubs-qr figcaption{max-width:160px;color:var(--mute);font-size:11px;line-height:1.4;text-align:center}
 .rpubs-summary{display:grid;gap:4px;padding:20px;border-left:3px solid var(--oro);background:#E6BF8B22}
 .rpubs-summary span{margin-top:8px;color:var(--mute);font-size:11px;font-weight:600;text-transform:uppercase}
 .rpubs-summary strong{color:var(--azul);font-size:clamp(20px,2.4vw,28px);line-height:1.2}
