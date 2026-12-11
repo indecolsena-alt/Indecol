@@ -2728,6 +2728,13 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
 
   let ocupado = false;
   let abierto = false;
+  const historial = [];  // ultimas preguntas, para entender "¿y en Bogotá?"
+  const EJEMPLOS = [
+    "¿Cuántos hurtos hubo en 2024?",
+    "¿Qué día hay más hurtos a personas?",
+    "¿Hay más homicidios en zona rural o urbana?",
+    "¿Cuántos secuestros hubo en 2024?"
+  ];
 
   /* ---------------------------------------------------------------- */
   /* Pintado del log                                                  */
@@ -2757,6 +2764,19 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
       partes.push(`<div class="chat-meta"><b>Fuente</b> ${esc(String(respuesta.hash_manifiesto).slice(0, 16))}…</div>`);
     }
     return partes.join("");
+  };
+
+  Pintar.ejemplos = () => {
+    const caja = document.createElement("div");
+    caja.className = "chat-ejemplos";
+    EJEMPLOS.forEach(texto => {
+      const opcion = document.createElement("button");
+      opcion.type = "button";
+      opcion.textContent = texto;
+      opcion.addEventListener("click", () => enviarTexto(texto));
+      caja.appendChild(opcion);
+    });
+    log.appendChild(caja);
   };
 
   Pintar.escribiendo = () => {
@@ -2807,10 +2827,11 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
     input.focus();
     if (!log.childElementCount) {
       Pintar.mensaje(
-        "Hola. Puedo responder con los datos de SIEDCO 2020-2026: " +
-        "¿cuántos hurtos a personas hubo en 2024?",
+        "Hola. Puedo responder con los datos de SIEDCO 2020-2026. " +
+        "Toca una pregunta o escribe la tuya.",
         "is-bot"
       );
+      Pintar.ejemplos();
     }
     revisarBackend();
   };
@@ -2846,7 +2867,7 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
       const respuesta = await preguntar("/preguntar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pregunta })
+        body: JSON.stringify({ pregunta, anteriores: historial.slice(-6) })
       });
       quitarEscribiendo(espera);
 
@@ -2855,6 +2876,7 @@ const INTRO={desde:CATALOGO.years[0]||2020,total:CATALOGO.totalCases};
         throw new Error(cuerpo.detail || `El backend respondió ${respuesta.status}.`);
       }
       const datos = await respuesta.json();
+      historial.push(pregunta);
       Pintar.mensaje(datos.respuesta || "No obtuve respuesta.", "is-bot", Pintar.detalle(datos));
       Voz.leer(datos.respuesta);
       marcarEstado("Backend en línea", "is-ok");

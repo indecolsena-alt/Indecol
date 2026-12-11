@@ -185,6 +185,11 @@ class Valores:
                 indice.setdefault(clave, [])
                 if (columna, valor) not in indice[clave]:
                     indice[clave].append((columna, valor))
+        # La gente escribe "Bogota", no "Bogota D.C.".
+        if "BOGOTA D.C." in indice:
+            indice.setdefault("BOGOTA", [
+                par for par in indice["BOGOTA D.C."] if par[0] == "municipio"
+            ])
         self._indice_lugar = indice
 
     def departamento_de(self, municipios: list[str]) -> dict[str, str]:

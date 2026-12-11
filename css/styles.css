@@ -1608,6 +1608,10 @@ html.nos body>nav,html.nos body>.pg{visibility:hidden}
 .chat-msg.is-user small{color:#0B254580}
 .chat-meta{margin-top:7px;padding-top:7px;border-top:1px dashed #ffffff2e;font-size:10.5px;line-height:1.55;color:#F0E2CF8c}
 .chat-meta code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;overflow-wrap:anywhere;color:#F0E2CFb8}
+.chat-ejemplos{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.chat-ejemplos button{padding:8px 13px;border:1px solid var(--oro,#E6BF8B);border-radius:16px;background:transparent;color:#F0E2CF;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.chat-ejemplos button:hover{background:#ffffff1f}
+.chat-ejemplos button:focus-visible{outline:2px solid #F0E2CF;outline-offset:2px}
 .chat-typing{align-self:flex-start;display:flex;gap:4px;padding:14px}
 .chat-typing i{width:7px;height:7px;border-radius:50%;background:#F0E2CF99;animation:chatDot 1.1s infinite}
 .chat-typing i:nth-child(2){animation-delay:.16s}

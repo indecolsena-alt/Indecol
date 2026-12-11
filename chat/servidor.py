@@ -93,6 +93,8 @@ EN_MEMORIA = os.environ.get("INDECOL_EN_MEMORIA", "1").lower() not in (
 
 class Pregunta(BaseModel):
     pregunta: str = Field(..., min_length=2, max_length=500)
+    # Las ultimas preguntas, para entender '¿y en Bogotá?'.
+    anteriores: list[str] = Field(default_factory=list, max_length=6)
 
 
 class RespuestaChat(BaseModel):
@@ -616,6 +618,18 @@ def _detectar_delito(
     "grupo" es el caso de un termino GENERICO sin calificar ('hurtos'):
     son varios delitos que se suman, no uno.
     """
+    # 'secuestros' sin decir cual son los dos tipos, sumados.
+    texto = _sin_tildes(pregunta).lower()
+    if re.search(r"\bsecuestr(?:o|os|ados?|adas?|aron)\b", texto) and not re.search(
+        r"\b(extorsiv\w*|simples?|rescate|vehic\w*)\b", texto
+    ):
+        ambos = [
+            _resolver_nombre("delito", nombre, valores)
+            for nombre in ("SECUESTRO SIMPLE", "SECUESTRO EXTORSIVO")
+        ]
+        if all(ambos):
+            return "grupo", ambos
+
     # 1. Primero la PREGUNTA: si nombra un delito concreto ('hurto a
     #    personas'), ese es el que se responde, y la propuesta del modelo
     #    no lo cambia.
@@ -1240,10 +1254,17 @@ def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
             nota="Peticion destructiva rechazada: el backend es de solo lectura.",
         )
 
+    # '¿y en Bogotá?' continua la pregunta anterior: se lee sin el modelo.
+    previo = None
+    if _es_seguimiento(pregunta):
+        previo = _contexto_previo(cuerpo.anteriores, CATALOGO, VALORES)
+
     # --- 1. El modelo clasifica: conversacion o datos ---
     nota: str | None = None
     datos: dict[str, Any] = {}
-    if estado_modelo["modo"] == "stub":
+    if previo:
+        tipo = "datos"
+    elif estado_modelo["modo"] == "stub":
         # Sin modelo no hay quien clasifique: se decide por palabras.
         tipo = "datos" if _pide_cifras(pregunta) else "conversacion"
         if tipo == "datos":
@@ -1270,7 +1291,7 @@ def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
         _sin_tildes(pregunta).lower()
     )
     hay_perfil = bool(filtros_perfil or corte_perfil)
-    pide_cifras = _pide_cifras(pregunta) or (
+    pide_cifras = bool(previo) or _pide_cifras(pregunta) or (
         hay_perfil and _menciona_delito(pregunta, CATALOGO)
     )
     if tipo == "conversacion" and not pide_cifras:
@@ -1371,6 +1392,34 @@ def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
     conceptos = [str(p) for p in datos.get("conceptos_okf", []) or []]
     if not conceptos:
         conceptos = [c.path for c in CATALOGO.conceptos_relevantes(pregunta)]
+
+    if previo:
+        filtros_antes, corte_antes, maximo_antes = previo
+        nuevos = {**filtros, **filtros_perfil}
+        corte_nuevo = corte_perfil or _corte_de_la_pregunta(pregunta)
+        if nuevos or corte_nuevo:
+            todos = dict(filtros_antes)
+            _mezclar_filtros(todos, nuevos)
+            agregar_por = corte_nuevo or corte_antes
+            # Si ahora se fija lo que antes se comparaba, ya no se compara.
+            if not corte_nuevo and (
+                agregar_por in nuevos
+                or (agregar_por == "departamento" and "municipio" in nuevos)
+            ):
+                agregar_por = None
+            if agregar_por == "delito" and todos.get("delito"):
+                agregar_por = None
+            return _responder_perfil(
+                "mas" if maximo_antes or _pide_maximo(pregunta) else "",
+                todos,
+                metrica,
+                agregar_por,
+                conceptos,
+                CATALOGO,
+                EJECUTOR,
+                responder,
+                nota,
+            )
 
     if hay_perfil:
         filtros.update(filtros_perfil)
@@ -1577,7 +1626,10 @@ def _responder_grupo(
     if filtros.get("anio"):
         partes.append(f"en {filtros['anio']}")
     cuando = " ".join(partes)
-    texto = f"{_mayuscula(sustantivo)} {_fmt_numero(total)} {unidad} de hurtos"
+    texto = (
+        f"{_mayuscula(sustantivo)} {_fmt_numero(total)} {unidad} de "
+        f"{_nombre_del_grupo(filtros['delitos'])}"
+    )
     if cuando:
         texto += f" {cuando}"
     texto += "."
@@ -1597,6 +1649,65 @@ def _responder_grupo(
         conceptos=conceptos,
         nota=nota,
     )
+
+
+def _nombre_del_grupo(delitos: list[str]) -> str:
+    if all(str(d).upper().startswith("SECUESTRO") for d in delitos):
+        return "secuestros"
+    return "hurtos"
+
+
+def _es_seguimiento(pregunta: str) -> bool:
+    """True si la pregunta continua la anterior: '¿y en 2023?'."""
+    texto = _sin_tildes(pregunta).lower()
+    if re.match(r"\W*(y|e|ahora)\b", texto):
+        return True
+    return bool(re.match(r"\W*en\b", texto)) and len(texto.split()) <= 3
+
+
+def _mezclar_filtros(base: dict[str, Any], nuevos: dict[str, Any]) -> None:
+    """Pone los filtros nuevos encima de los anteriores."""
+    for grupo in (("delito", "delitos"), ("municipio", "departamento")):
+        if any(clave in nuevos for clave in grupo):
+            for clave in grupo:
+                base.pop(clave, None)
+    base.update(nuevos)
+
+
+def _contexto_previo(
+    anteriores: list[str],
+    catalogo: mod_catalogo.Catalogo,
+    valores: mod_valores.Valores,
+) -> tuple[dict[str, Any], str | None, bool] | None:
+    """(filtros, desglose, pedia el maximo) de la conversacion que se sigue.
+
+    Se parte de la ultima pregunta completa y se le suman las que la
+    continuaron. None si no hay de donde seguir.
+    """
+    preguntas = [str(p)[:500] for p in anteriores]
+    completas = [i for i, p in enumerate(preguntas) if not _es_seguimiento(p)]
+    if not completas:
+        return None
+    filtros: dict[str, Any] = {}
+    corte: str | None = None
+    maximo = False
+    for pregunta in preguntas[completas[-1]:]:
+        perfil, corte_perfil, limpia = mod_perfil.analizar(
+            _sin_tildes(pregunta).lower()
+        )
+        try:
+            nuevos = _filtros_de_la_pregunta(limpia, catalogo, valores)
+        except (DelitoNoExiste, NombreNoResuelto):
+            continue
+        nuevos.update(perfil)
+        _mezclar_filtros(filtros, nuevos)
+        corte_leido = corte_perfil or _corte_de_la_pregunta(limpia)
+        if corte_leido:
+            corte = corte_leido
+            maximo = _pide_maximo(limpia)
+    if not filtros and not corte:
+        return None
+    return filtros, corte, maximo
 
 
 def _responder_perfil(
@@ -1624,7 +1735,7 @@ def _responder_perfil(
     if filtros.get("delito"):
         de_que = f" de {_nombre_legible(filtros['delito']).lower()}"
     elif filtros.get("delitos"):
-        de_que = " de hurtos"
+        de_que = f" de {_nombre_del_grupo(filtros['delitos'])}"
     else:
         de_que = ""
     lugar = filtros.get("municipio") or filtros.get("departamento")
