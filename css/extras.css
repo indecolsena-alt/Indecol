@@ -421,3 +421,20 @@ html[data-tema="oscuro"] #jvRiesgos .jv-riesgos li{box-shadow:0 6px 18px #0005}
  .team-foto{box-shadow:0 5px 12px #203D5622}
 }
 @media(prefers-reduced-motion:reduce){#jvRiesgos .jv-riesgos li{transition:none}}
+
+/* ====================== Guía: informe técnico ====================== */
+.gd-informe-acciones{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.gd-informe-acciones a{font:600 13px Poppins,system-ui,sans-serif;padding:10px 18px;min-height:44px;display:inline-flex;align-items:center;border-radius:30px;border:1.5px solid var(--azul);color:var(--azul);background:transparent;text-decoration:none;transition:background .2s,color .2s}
+.gd-informe-acciones a:first-child{background:var(--azul);color:var(--crema,#F0E2CF)}
+.gd-informe-acciones a:hover,.gd-informe-acciones a:focus-visible{background:var(--oro-d);border-color:var(--oro-d);color:#fff}
+.gd-visor{display:block;width:100%;height:min(82vh,900px);min-height:480px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.gd-portada{display:none;text-align:center;text-decoration:none;color:var(--azul)}
+.gd-portada img{display:block;width:min(100%,360px);height:auto;margin:0 auto 8px;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px #203d5622}
+.gd-portada span{font-size:13px;font-weight:600}
+/* en pantallas pequeñas o táctiles el visor de PDF no funciona bien: se muestra la portada */
+@media(max-width:800px),(pointer:coarse){.gd-visor{display:none}.gd-portada{display:block}}
+html[data-tema="oscuro"] .gd-informe-acciones a{border-color:var(--ink);color:var(--ink)}
+html[data-tema="oscuro"] .gd-informe-acciones a:first-child{background:var(--oro);border-color:var(--oro);color:#0F2234}
+html[data-tema="oscuro"] .gd-portada{color:var(--ink)}
+/* los títulos de la Guía no quedan tapados por la barra fija al saltar desde el índice */
+#guia .hd-ancla{scroll-margin-top:150px}
