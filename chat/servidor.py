@@ -51,6 +51,7 @@ sys.path.insert(0, str(RAIZ / "chat"))
 
 import catalogo as mod_catalogo  # noqa: E402
 import modelo as mod_modelo  # noqa: E402
+import perfil as mod_perfil  # noqa: E402
 import sql_seguro as mod_sql  # noqa: E402
 import valores as mod_valores  # noqa: E402
 
@@ -298,13 +299,6 @@ PALABRAS_DE_DELITO = (
 )
 PALABRAS_GENERICAS_DE_DELITO = (
     r"\b(tipo de delito|delito|delitos|crimen|crimenes|delicuencia|hecho|hechos)\b"
-)
-
-FILTROS_NO_SOPORTADOS = (
-    r"\b(mujer|mujeres|hombre|hombres|femenin[ao]s?|masculin[ao]s?|sexo|"
-    r"genero|nino|ninos|nina|ninas|menor de edad|menores|adolescentes?|"
-    r"jovenes|joven|adultos?|rural|rurales|urban[ao]s?|lunes|martes|"
-    r"miercoles|jueves|viernes|sabado|sabados|domingo|domingos)\b"
 )
 
 # Columnas por las que se puede agrupar cuando la pregunta pide un desglose.
@@ -1177,6 +1171,10 @@ def _armar_sql(
         condiciones.append(f'CAST("año" AS VARCHAR) = \'{filtros["anio"]}\'')
     if "mes" in filtros:
         condiciones.append(f"mes = '{filtros['mes']}'")
+    for columna in mod_perfil.COLUMNAS:
+        if columna in filtros:
+            lista = ", ".join(f"'{valor}'" for valor in filtros[columna])
+            condiciones.append(f"{columna} IN ({lista})")
     where = (" WHERE " + " AND ".join(condiciones)) if condiciones else ""
 
     if agregar_por:
@@ -1267,7 +1265,14 @@ def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
     # haya tomado por conversacion: una pregunta de cifras que no se puede
     # resolver debe decirlo y sugerir ejemplos, no quedarse en un "no
     # dispongo de esa informacion" sin ejemplos.
-    pide_cifras = _pide_cifras(pregunta)
+    # Sexo, edad, zona y dia se leen aparte (perfil.py).
+    filtros_perfil, corte_perfil, sin_perfil = mod_perfil.analizar(
+        _sin_tildes(pregunta).lower()
+    )
+    hay_perfil = bool(filtros_perfil or corte_perfil)
+    pide_cifras = _pide_cifras(pregunta) or (
+        hay_perfil and _menciona_delito(pregunta, CATALOGO)
+    )
     if tipo == "conversacion" and not pide_cifras:
         texto = str(datos.get("respuesta", "")).strip()
         if not texto:
@@ -1275,6 +1280,11 @@ def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
         # Se quitan los numeros que el modelo haya colado: en conversacion
         # no se reporta ninguna cifra.
         return responder(_sin_cifras(texto), origen="conversacion")
+
+    # Las palabras de sexo, edad, zona y dia ya se leyeron: se quitan para
+    # que 'en zona rural' no se tome por un lugar desconocido.
+    if hay_perfil:
+        pregunta = sin_perfil
 
     # --- 3. Fecha fuera de la base: hay que preguntar ---
     # Un ano que la base no tiene no se responde con el total: se pregunta.
@@ -1347,17 +1357,6 @@ def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
     # en la base, no se responde con la cifra general: se pide aclaracion.
     cubiertas = _palabras_cubiertas(filtros, CATALOGO)
 
-    # El chat todavia no filtra por sexo, edad, zona ni dia. Sin esto, 'hurtos
-    # a mujeres' respondia el total de todas las personas como si fuera el dato.
-    if re.search(FILTROS_NO_SOPORTADOS, _sin_tildes(pregunta).lower()):
-        return responder(
-            "Todavía no puedo filtrar por sexo, edad, zona ni día de la semana, "
-            "así que prefiero no darte una cifra que no sería la que pides. "
-            "Sí puedo decirte los casos por delito, lugar, año y mes.",
-            origen="no_entendido",
-            nota="La pregunta pide un filtro que el chat no aplica.",
-        )
-
     metrica_fuera = _metrica_no_entendida(pregunta, cubiertas)
     if metrica_fuera:
         return responder(
@@ -1372,6 +1371,27 @@ def preguntar(cuerpo: Pregunta, request: Request) -> RespuestaChat:
     conceptos = [str(p) for p in datos.get("conceptos_okf", []) or []]
     if not conceptos:
         conceptos = [c.path for c in CATALOGO.conceptos_relevantes(pregunta)]
+
+    if hay_perfil:
+        filtros.update(filtros_perfil)
+        agregar_por = corte_perfil or _corte_de_la_pregunta(pregunta)
+        propuesta_corte = str(datos.get("agregar_por", "") or "").strip().lower()
+        if not agregar_por and _pide_maximo(pregunta) and propuesta_corte in CORTES:
+            agregar_por = propuesta_corte
+        # "delitos sexuales" ya es un delito: no pide un desglose por delito.
+        if agregar_por == "delito" and filtros.get("delito"):
+            agregar_por = None
+        return _responder_perfil(
+            pregunta,
+            filtros,
+            metrica,
+            agregar_por,
+            conceptos,
+            CATALOGO,
+            EJECUTOR,
+            responder,
+            nota,
+        )
 
     # --- 5c. Grupo de delitos: el total Y el desglose por tipo ---
     # 'cuantos hurtos van en 2026' son los seis delitos de hurto: se da la
@@ -1573,6 +1593,141 @@ def _responder_grupo(
         numero=total,
         unidad=unidad,
         sql=sql_total,
+        origen="sql",
+        conceptos=conceptos,
+        nota=nota,
+    )
+
+
+def _responder_perfil(
+    pregunta: str,
+    filtros: dict[str, Any],
+    metrica: str,
+    agregar_por: str | None,
+    conceptos: list[str],
+    catalogo: mod_catalogo.Catalogo,
+    ejecutor: mod_sql.EjecutorDuckDB,
+    responder: Any,
+    nota: str | None,
+) -> Any:
+    """Responde una pregunta con sexo, edad, zona o dia de la semana.
+
+    La respuesta empieza diciendo que se filtro y avisa cuantos casos no
+    tienen anotado el sexo o la edad.
+    """
+    compara = agregar_por in mod_perfil.COLUMNAS
+    # 'por sexo' compara todas las opciones, salvo que se nombraran dos.
+    if compara and len(filtros.get(agregar_por, [])) < 2:
+        filtros.pop(agregar_por, None)
+
+    unidad = _unidad_de_la_metrica(metrica)
+    if filtros.get("delito"):
+        de_que = f" de {_nombre_legible(filtros['delito']).lower()}"
+    elif filtros.get("delitos"):
+        de_que = " de hurtos"
+    else:
+        de_que = ""
+    lugar = filtros.get("municipio") or filtros.get("departamento")
+    cuando = f" en {_nombre_legible(lugar)}" if lugar else ""
+    if filtros.get("mes"):
+        cuando += f" en {filtros['mes'].lower()}"
+        if filtros.get("anio"):
+            cuando += f" de {filtros['anio']}"
+    elif filtros.get("anio"):
+        cuando += f" en {filtros['anio']}"
+
+    sql = _armar_sql(filtros, metrica, agregar_por, 100 if agregar_por else 1)
+    try:
+        filas = ejecutor.ejecutar(sql).filas
+    except mod_sql.SqlRechazado as exc:
+        return responder(
+            f"La consulta no supero la validacion de seguridad: {exc}. "
+            "No se ejecuto nada.",
+            sql=sql,
+            origen="rechazado",
+            conceptos=conceptos,
+            nota=str(exc),
+        )
+    if compara:
+        nombres = mod_perfil.VALORES_PERFIL[agregar_por]
+        filas = [fila for fila in filas if str(fila[0]) in nombres]
+    filas = [fila for fila in filas if _es_numerico(fila[-1]) and float(fila[-1]) > 0]
+    if not filas:
+        return responder(
+            "No se encontraron datos para esa pregunta en la base de datos.",
+            sql=sql,
+            origen="sin_datos",
+            conceptos=conceptos,
+            nota=nota,
+        )
+
+    # En una comparacion la columna comparada no se repite al principio.
+    descrito = mod_perfil.descripcion(
+        {k: v for k, v in filtros.items() if k != agregar_por}
+    )
+    inicio = f"{descrito}: " if descrito else ""
+    numero: Any = None
+    if compara:
+        total = sum(float(fila[-1]) for fila in filas)
+        piezas = [
+            f"{nombres[str(fila[0])]} {_fmt_numero(fila[-1])} "
+            f"({round(100 * float(fila[-1]) / total)} %)"
+            for fila in filas
+        ]
+        texto = (
+            f"{inicio}{unidad}{de_que}{cuando} por "
+            f"{mod_perfil.NOMBRE_COLUMNA[agregar_por]}: {', '.join(piezas)}."
+        )
+        numero = filas[0][-1]
+    elif agregar_por:
+        grupo = "año" if agregar_por == "anio" else agregar_por
+        if _pide_maximo(pregunta):
+            numero = filas[0][-1]
+            texto = (
+                f"{inicio}el {grupo} con más {unidad}{de_que}{cuando} fue "
+                f"{_nombre_legible(str(filas[0][0]))}, con {_fmt_numero(numero)}."
+            )
+        else:
+            piezas = [
+                f"{_nombre_legible(str(fila[0]))} ({_fmt_numero(fila[-1])})"
+                for fila in filas[:5]
+            ]
+            texto = (
+                f"{inicio}{unidad}{de_que}{cuando} por {grupo}, los primeros: "
+                f"{', '.join(piezas)}."
+            )
+    else:
+        numero = filas[0][-1]
+        verbo = {"casos": "se reportaron", "registros": "hay"}.get(unidad, "se incautaron")
+        texto = f"{inicio}{verbo} {_fmt_numero(numero)} {unidad}{de_que}{cuando}."
+    texto = _mayuscula(texto)
+
+    # Cuantos casos no tienen anotado el sexo o la edad que se uso.
+    for columna, sin_dato in mod_perfil.SIN_DATO.items():
+        if columna not in filtros and columna != agregar_por:
+            continue
+        base = {k: v for k, v in filtros.items() if k != columna}
+        try:
+            reparto = ejecutor.ejecutar(_armar_sql(base, metrica, columna, 100)).filas
+        except mod_sql.SqlRechazado:
+            continue
+        total = sum(float(f[-1]) for f in reparto if _es_numerico(f[-1]))
+        faltan = sum(
+            float(f[-1]) for f in reparto
+            if str(f[0]) in sin_dato and _es_numerico(f[-1])
+        )
+        if total and faltan / total >= 0.01:
+            texto += (
+                f" Ojo: en el {round(100 * faltan / total)} % no se registró "
+                f"{'el sexo' if columna == 'genero' else 'la edad'}."
+            )
+
+    texto += _aviso_de_corte(filtros)
+    return responder(
+        texto,
+        numero=numero,
+        unidad=unidad,
+        sql=sql,
         origen="sql",
         conceptos=conceptos,
         nota=nota,

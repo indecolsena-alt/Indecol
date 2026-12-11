@@ -22,7 +22,7 @@ RUN pip install --no-cache-dir \
 
 RUN useradd -m -u 1000 indecol
 WORKDIR /app
-COPY chat/servidor.py chat/sql_seguro.py chat/modelo.py chat/catalogo.py chat/valores.py /app/chat/
+COPY chat/servidor.py chat/sql_seguro.py chat/modelo.py chat/catalogo.py chat/valores.py chat/perfil.py /app/chat/
 COPY chat/catalogo-okf/ /app/chat/catalogo-okf/
 COPY DataBase/hecho.parquet /tmp/hecho.parquet
 RUN mkdir -p /app/DataBase \
